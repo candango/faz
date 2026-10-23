@@ -48,6 +48,15 @@ When designing or changing APIs, ask:
 
 Avoid designs that only make sense in a modern greenfield SPA.
 
+## Agent Tooling
+
+Every agent workflow in this repository must run the same way from any agent harness (Claude Code, pi, Codex, or others).
+
+- Default to harness-neutral tools: the shell, the project's own scripts, and open MCP servers.
+- Vendor-specific integrations, such as the Claude in Chrome extension or Anthropic-hosted artifacts, are the exception. Use one only when no harness-neutral tool can do the job: state that reason explicitly and get the operator's approval first.
+- Browser verification uses the Chrome DevTools MCP server (`chrome-devtools-mcp`), pinned to an explicit version like any other dependency. Point it at a dedicated Chromium install, never the operator's daily browser, and let the server launch it: `--executablePath` selects the binary, `--isolated` uses a throwaway profile, `--headless` keeps windows off the desktop, and `--no-usage-statistics` disables telemetry. Do not attach to a running browser through `--browserUrl`, `--wsEndpoint` or `--autoConnect`. Example: `npx -y chrome-devtools-mcp@1.10.1 --executablePath /usr/bin/chromium-browser --isolated --headless --no-usage-statistics`.
+- Until that server is configured, the operator verifies in the browser. The agent supplies the page and a console snippet that prints a pass or fail line for each check.
+
 ## Release Smoke Testing with Local Tarballs
 
 Before publishing a new Faz version to npm, validate the exact package artifact that would be published.
