@@ -21,7 +21,11 @@ The CSS styles the tag:
 
 ```css
 order-card { display: flex; gap: 1rem; padding: 1rem; }
+order-card[hidden] { display: none; }
 ```
+
+The second line matters: a tag with a `display` of its own ignores the `hidden`
+attribute without it.
 
 The script says what happens:
 
@@ -242,6 +246,17 @@ Search results and page links are not in the HTML of the page, so the script
 creates them. Solid's JSX is a good fit. Render into a place of its own and,
 when it changes the size of the tag, reserve the space in the CSS.
 
+The server can remove that content too. Create it once and let `keep` put it
+back:
+
+```tsx
+const content = createRoot(() => <div>{/* ... */}</div>) as HTMLElement;
+
+tag.keep(() => {
+    if (content.parentNode !== tag) tag.append(content);
+});
+```
+
 Solid cannot take over HTML that is already in the page. For that, use `keep`.
 
 ## Large tags
@@ -308,4 +323,4 @@ export default {
 
 ## Checked with
 
-Chromium 159, jsdom and htmx 4.0.2. Firefox and Safari are not verified yet.
+Chromium 159, Firefox 162, jsdom and htmx 4.0.2. Safari is not verified yet.

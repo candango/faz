@@ -5,8 +5,8 @@ one, start with the [guide](guide.md).
 
 - **Status:** The model of Faz 0.7.0. The components named here are in
   `faz-bootstrap`, on their way to its next version.
-- **Evidence:** Chromium 159 with synthetic events, unless noted. Firefox
-  and Safari are not verified.
+- **Evidence:** Chromium 159 and Firefox 162 with real mouse and keyboard
+  input, unless noted. Safari is not verified.
 
 ## The idea
 
@@ -168,7 +168,7 @@ know them.
   back button does. An idea only.
 - **Editor support in HTML and PHP files**, from a file generated out of the
   attribute tables.
-- **Firefox and Safari.**
+- **Safari.**
 
 ## Where things are documented
 
