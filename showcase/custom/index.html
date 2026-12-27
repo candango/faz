@@ -2,29 +2,18 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <meta name="description" content="">
-    <meta name="author" content="">
-    <link rel="icon" href="favicon.ico">
-
-    <title>Candango Faz Toolkit - Custom component</title>
-
-    <!-- Bootstrap core CSS -->
-    <!-- <link href="/dist/css/showcase.css" rel="stylesheet"/> -->
-
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Candango Faz - A first tag</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/showcase.css">
+    <script type="module" src="/src/order-card.ts"></script>
 </head>
-
 <body>
-
-    <main role="main" class="container">
-        <h1>Faz - Custom Component</h1>
-        <custom-tag></custom-tag>
-    </main><!-- /.container -->
-
-    <!-- Bootstrap core JavaScript
-    ================================================== -->
-    <!-- Placed at the end of the document so the pages load faster -->
-    <script src="/dist/custom-tag.bundle.js">
-    </script>
+    <h1>A first tag</h1>
+    <order-card total="42">
+        Total: <output>42.00</output>
+        <button>Add one</button>
+    </order-card>
+    <p><a href="/">Back</a></p>
 </body>
 </html>

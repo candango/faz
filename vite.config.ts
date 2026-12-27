@@ -1,10 +1,11 @@
 import solid from "vite-plugin-solid";
 import { defineConfig } from "vitest/config";
+import { fakeServer } from "./showcase/fake-server.ts";
 
 // pnpm run build packs the library, pnpm test reads the same file, and
 // pnpm run showcase serves the showcase folder.
 export default defineConfig({
-    plugins: [solid()],
+    plugins: [solid(), fakeServer],
     publicDir: false,
     resolve: {
         conditions: ["development", "browser"],

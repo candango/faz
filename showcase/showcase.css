@@ -1,0 +1,15 @@
+body { max-width: 40rem; margin: 3rem auto; padding-inline: 1rem; font: 1rem/1.5 system-ui, sans-serif; }
+label { display: block; }
+input { box-sizing: border-box; width: 100%; padding: .375rem; font: inherit; }
+
+order-card {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    border: 1px solid #ccc;
+    border-radius: .375rem;
+    padding: 1rem;
+}
+
+/* Room for the message, so the page does not move when it shows. */
+order-form [data-error] { display: block; min-height: 1.5rem; color: #b02a37; }
