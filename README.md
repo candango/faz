@@ -64,7 +64,7 @@ import { bindReactive } from "faz/reactivity";
 import { fazPaginator } from "faz/paginator";
 ```
 
-The `faz/src` entrypoint is still published for compatibility with existing Faz-based packages, but consumers should prefer the built package entrypoints whenever possible.
+The TypeScript source is in the package for reading and debugging, but it is not an entrypoint: a page that loaded both would have two copies of the engine.
 
 ## Guides
 

@@ -28,9 +28,7 @@
             "types": "./dist/types/paginator.d.ts",
             "import": "./dist/js/paginator.js"
         },
-        "./esbuild": "./esbuild.mjs",
-        "./src": "./src/index.ts",
-        "./src/*": "./src/*"
+        "./esbuild": "./esbuild.mjs"
     },
     "repository": {
         "type": "git",
