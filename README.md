@@ -4,6 +4,22 @@ Candango Faz is a Web Components toolkit for incremental modernization of legacy
 
 It provides a small substrate for replacing tangled server-rendered UI fragments with reusable custom elements. A common target is an existing PHP or server-rendered application where markup, conditionals, Bootstrap classes, and imperative JavaScript are mixed together. Faz lets teams replace those fragments gradually with focused HTML tags instead of stopping the business for a full rewrite.
 
+*Faz* is Portuguese for *makes*. Faz makes tags:
+
+```ts
+import { fazElement } from "faz";
+
+fazElement("faz-alert", {}, tag => {
+    tag.querySelector("button")?.addEventListener("click", () => tag.remove());
+});
+```
+
+```html
+<faz-alert>Order saved. <button>Close</button></faz-alert>
+```
+
+The page keeps writing HTML, from PHP, Rust, Go or a plain file, and the tag brings the behavior.
+
 ## Purpose
 
 Faz is designed for progressive migration:
@@ -32,10 +48,10 @@ The package exposes built ESM and declaration artifacts through the package expo
 
 ```ts
 import {
-  FazElement,
-  FazFormElement,
-  FazPaginator,
   bindReactive,
+  fazElement,
+  fazErrors,
+  fazPaginator,
   randomId,
   toBoolean,
 } from "faz";
@@ -45,10 +61,18 @@ Additional public entrypoints:
 
 ```ts
 import { bindReactive } from "faz/reactivity";
-import { FazPaginator } from "faz/paginator";
+import { fazPaginator } from "faz/paginator";
 ```
 
 The `faz/src` entrypoint is still published for compatibility with existing Faz-based packages, but consumers should prefer the built package entrypoints whenever possible.
+
+## Guides
+
+- [Making tags with Faz](docs/guide.md): start here.
+- [Encapsulation model](docs/encapsulation-model.md): what a Faz tag is responsible for, and why.
+- [Developing against a local Faz checkout](docs/linking-and-solid.md): linking a downstream project with a single `solid-js`.
+- [What is new in 0.7.0](docs/releases/0.7.0.md), and how to move from 0.6.
+- [Roadmap](docs/roadmap.md).
 
 ## Development
 

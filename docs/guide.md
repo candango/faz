@@ -1,0 +1,311 @@
+# Making tags with Faz
+
+*Faz* is Portuguese for *makes*. Faz makes tags: you write HTML, from any
+server, and the tag brings its behavior.
+
+This guide covers Faz 0.7.0. The reasons behind it are in the
+[encapsulation model](encapsulation-model.md).
+
+## A first tag
+
+The page has the markup:
+
+```html
+<order-card total="42">
+    Total: <output>42.00</output>
+    <button>Add one</button>
+</order-card>
+```
+
+The CSS styles the tag:
+
+```css
+order-card { display: flex; gap: 1rem; padding: 1rem; }
+```
+
+The script says what happens:
+
+```ts
+import { fazElement } from "faz";
+
+fazElement("order-card", { total: { type: Number, default: 0 } }, tag => {
+    const output = tag.querySelector("output")!;
+
+    tag.keep(() => {
+        output.textContent = tag.total.toFixed(2);
+    });
+
+    tag.addEventListener("click", event => {
+        if ((event.target as Element).closest("button")) {
+            tag.total += 1;
+            tag.emit("change", { total: tag.total });
+        }
+    });
+});
+```
+
+`fazElement` takes three things: the name of the tag, its attributes, and a
+function that runs once for each tag, when its content is in place.
+
+**The script never builds what the page can send.** The browser paints the HTML
+and the CSS first. When the script arrives it only adds behavior, so nothing
+moves on the screen.
+
+Load the CSS with a `<link>` in the `<head>`. Styles that arrive with the script
+make the page jump.
+
+## Attributes
+
+The table lists what a page can write on the tag. Each entry becomes a property
+of the tag, with the right type:
+
+```ts
+fazElement("order-list", {
+    label: { type: String, default: "Orders" },
+    maxItems: { type: Number, default: 10 },
+    open: { type: Boolean, default: false },
+    filters: { type: JSON },
+    kind: { type: (text: string) => text.toLowerCase() },
+}, tag => {
+    tag.maxItems; // a number
+});
+```
+
+```html
+<order-list max-items="5" open></order-list>
+```
+
+| | |
+|---|---|
+| `type` | `String`, `Number`, `Boolean`, `JSON`, or a function that receives the text |
+| `default` | The value while the attribute is absent. It is not written on the tag |
+| `reflect` | Whether setting the property writes the attribute |
+
+- A name with capitals has hyphens in the page: `maxItems` is `max-items`.
+- A `Boolean` is on when the attribute is present and is not `"false"`. In CSS:
+  `order-list[open]:not([open="false"])`.
+- The attribute and the property follow each other. It does not matter whether
+  the page, the server or your code made the change.
+- Text, numbers and flags are written back to the attribute. Use
+  `reflect: false` when the attribute is only the starting value, like the
+  `value` of a native field.
+- A text that cannot be read logs a warning and gives the default. A name that
+  the browser already uses, such as `title`, logs a warning too.
+
+These are all the attributes a tag has. Nothing is built in, so a tag that can
+be `disabled` says so in its table.
+
+## Reacting to changes
+
+`tag.keep(update)` runs `update` at once and again whenever something it read
+changes:
+
+```ts
+tag.keep(() => {
+    tag.setAttribute("aria-expanded", String(tag.open));
+});
+```
+
+**Use `keep` for everything the tag adds to the markup**, such as roles and
+extra elements. The server can rewrite the content of a tag at any moment, and
+`keep` puts the additions back.
+
+`keep` stays on while the tag exists, also while it is out of the page. For what
+must stop when the tag leaves, use `live`:
+
+```ts
+tag.live(() => {
+    const timer = setInterval(refresh, 60_000);
+    return () => clearInterval(timer);
+});
+```
+
+`tag.live(start)` runs `start` each time the tag enters the page, and what it
+returns each time the tag leaves. It is for timers and for listeners on
+`document` or `window`. A listener on the tag itself needs no `live`.
+
+For state that the page should not see, use a Solid signal:
+
+```ts
+import { createSignal } from "solid-js";
+
+const [loading, setLoading] = createSignal(false);
+tag.keep(() => tag.toggleAttribute("aria-busy", loading()));
+```
+
+## Talking to the page
+
+`tag.emit("change", detail)` fires a `faz-change` event that bubbles. The page
+listens like to any other event:
+
+```js
+document.addEventListener("faz-change", event => {
+    if (event.target.matches("order-card")) console.log(event.detail.total);
+});
+```
+
+| Event | From | When |
+|---|---|---|
+| `faz-init` | Every tag | Once, when it is ready |
+| `faz-change` | Tags with a choice or a value | The user changes it |
+| Others, such as `faz-search` | The tag that needs it | See the tag |
+
+- Events also arrive from tags nested inside, so check `event.target`.
+- To receive the `faz-init` of tags already in the page, register the listener
+  in a plain `<script>`. Module scripts run later.
+- With htmx, `hx-trigger="faz-change"` is enough to call the server.
+
+A tag never listens to its own events. For that there are signals and `keep`.
+
+## Methods
+
+What the function returns becomes the public methods of the tag:
+
+```ts
+fazElement("order-dialog", { open: { type: Boolean, default: false } }, tag => {
+    return {
+        close() { tag.open = false; },
+    };
+});
+```
+
+```js
+document.querySelector("order-dialog").close();
+```
+
+They exist when `faz-init` fires, not before. Prefer an attribute when it is
+enough: the page can write `open`, but it cannot call a method from HTML.
+
+## Tags inside tags
+
+They need nothing special. Each tag handles its own content, and a parent learns
+about a child through events. Two rules:
+
+- Listen on the tag, not on elements inside it, when content can arrive later.
+- Ignore what belongs to a nested tag of the same kind:
+
+  ```ts
+  const mine = (element: Element) => element.closest("faz-accordion") === tag;
+  ```
+
+A tag added later must end up the same as one born in the page. Read the content
+when you need it instead of keeping a list of it.
+
+## Sharing logic
+
+Put the logic in a function and use it inside the tag. Faz brings one for page
+math:
+
+```ts
+import { fazElement, fazPaginator } from "faz";
+
+fazElement("order-pages", {
+    count: { type: Number, default: 0 },
+    page: { type: Number, default: 1 },
+    perPage: { type: Number, default: 10 },
+    perBlock: { type: Number, default: 10 },
+}, tag => {
+    const paginator = fazPaginator(tag);
+
+    tag.keep(() => {
+        tag.textContent = `Page ${paginator.current} of ${paginator.pages}`;
+    });
+});
+```
+
+`fazPaginator` reads the tag directly, so there is no second copy of the state.
+It also works with a plain object, which makes it easy to test:
+
+```ts
+fazPaginator({ count: 95, page: 1, perPage: 10, perBlock: 10 }).pages; // 10
+```
+
+`fazErrors` keeps the errors of a form by field, as a signal:
+
+```ts
+const errors = fazErrors();
+errors.add("email", "Not a valid address");
+
+tag.keep(() => {
+    output.textContent = errors.of("email").join(", ");
+});
+```
+
+It also has `errors.any`, `errors.clear("email")` and `errors.clear()`.
+
+Attributes are shared the same way: keep a table and spread it,
+`{ ...common, total: { type: Number } }`.
+
+## Content that only exists later
+
+Search results and page links are not in the HTML of the page, so the script
+creates them. Solid's JSX is a good fit. Render into a place of its own and,
+when it changes the size of the tag, reserve the space in the CSS.
+
+Solid cannot take over HTML that is already in the page. For that, use `keep`.
+
+## Large tags
+
+There is no class to extend. Split a large tag into functions that receive it:
+
+```ts
+fazElement("order-nav", {}, tag => {
+    addTabs(tag);
+    addMenus(tag);
+});
+```
+
+## Types in the editor
+
+Tell TypeScript about the tag, and `querySelector("order-card")` knows its
+properties:
+
+```ts
+import type { FazElement } from "faz";
+
+const attrs = { total: { type: Number, default: 0 } };
+
+declare global {
+    interface HTMLElementTagNameMap {
+        "order-card": FazElement<typeof attrs, { close(): void }>;
+    }
+}
+```
+
+The second part lists the methods, if there are any.
+`FazTagAttributes<typeof attrs>` gives the attributes for JSX, with hyphens.
+
+## Shipping your tags
+
+People who use your tags need two files and no Node:
+
+```html
+<link rel="stylesheet" href="/static/tags.css">
+<script type="module" src="/static/tags.js"></script>
+```
+
+With esbuild:
+
+```bash
+esbuild src/tags.ts --bundle --format=esm --minify --outfile=dist/tags.js
+```
+
+With Vite:
+
+```js
+export default {
+    build: { lib: { entry: "src/tags.ts", formats: ["es"], fileName: "tags" } },
+};
+```
+
+- **Make one file per project.** Two files on a page bring two copies of Solid
+  and may define the same tag twice, which is an error.
+- For a package that other projects bundle, leave `faz` and `solid-js` out with
+  the `external` option.
+- With JSX, add the Solid plugin of your bundler.
+- To develop against a local Faz, see
+  [linking-and-solid.md](linking-and-solid.md).
+
+## Checked with
+
+Chromium 159, jsdom and htmx 4.0.2. Firefox and Safari are not verified yet.

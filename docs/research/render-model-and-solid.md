@@ -1,7 +1,9 @@
 # Render model and Solid in server-rendered (Go + htmx) consumers
 
 - **Date:** 2026-10-07, updated 2026-10-21
-- **Status:** Research, recommendation proposed, no decision taken
+- **Status:** Research. Superseded for new components by
+  the [encapsulation model](../encapsulation-model.md): the tag itself is styled, instead of
+  wrapping Bootstrap markup as proposed under "Enhancement mode rule".
 - **Related:** `core-host-reflection` (task `0676f821`),
   `framework-refactory` (task `2ef6c548`), `faz-native-ui-toolkit`
   (task `f3a7976d`), [0001](../decisions/0001-stylesheet-source-strategy.md)
