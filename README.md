@@ -102,7 +102,7 @@ Run development stylesheet compilation:
 pnpm run lessc:dev
 ```
 
-Run the showcase watcher:
+Serve the showcase at http://localhost:8082, with Vite:
 
 ```bash
 pnpm run showcase

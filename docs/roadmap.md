@@ -6,9 +6,9 @@ change; what is already in 0.7.0 is in the
 
 ## Now: release 0.7.0
 
-The engine and its docs are ready. Left to do:
+The engine, its docs and the Vite build are ready, and the packed file works in
+the `faz-bootstrap` draft. Left to do:
 
-- Move the build to Vite, as an initiative of its own.
 - Check Safari.
 - Publish.
 

@@ -129,11 +129,11 @@ TODO:
 - Decide whether Travis CI is still required.
   - `.travis.yml` is modernized for pnpm and current Node.js versions, but should be removed if Travis is no longer used.
 - Decide release sourcemap policy.
-  - `build.mjs` currently emits sourcemaps into `dist/js`.
+  - `vite.config.ts` currently emits sourcemaps into `dist/js`.
   - Keep them intentionally for open-source/debuggability or disable them for release builds.
 - Review bundled legal comment handling.
-  - `build.mjs` uses `legalComments: "none"`.
-  - Consider `legalComments: "eof"` or another policy that preserves required dependency notices.
+  - `vite.config.ts` sets no policy, and the package bundles no dependency.
+  - Decide one before bundling a dependency, so that required notices are preserved.
 - Audit legacy `eval()` usage before exposing related code paths.
   - `input/filterbox.js` contains callback evaluation via `eval(...)`.
   - If that code is still reachable, replace it with an explicit callback registry or allowlist.

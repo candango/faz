@@ -11,7 +11,8 @@ Faz compiles its stylesheets with Less today:
 - `package.json` runs `lessc` on `stylesheets/faz.less` and
   `stylesheets/showcase.less` to produce `dist/css/*.css`.
 - `stylesheets/faz.less` only composes partials through `@import`.
-- `build.mjs` already uses esbuild for JavaScript, with `target: ["esnext"]`.
+- Vite builds the JavaScript since 0.7.0, with `target: "esnext"`. The options
+  below were written for the previous esbuild script.
 
 Faz targets HTML-first consumers: server-rendered Go templates with htmx,
 legacy PHP pages, and Bootstrap-influenced layouts. Components must coexist
