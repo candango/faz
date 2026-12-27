@@ -1,435 +1,214 @@
+import { createEffect, createRoot, createSignal, untrack } from "solid-js";
+import { attrName, readAttr, reflects } from "./attrs";
+import type { FazAttr, FazAttrs, FazAttrValues } from "./attrs";
 
-import { FazAttributeRole } from "./element-attributes";
-import { randomId, toBoolean } from "./values";
-import { createSignal, createRoot, createEffect } from "solid-js";
-import { bindReactive } from "./reactivity";
+export interface FazActions {
+    /**
+     * Runs update now, whenever a signal it reads changes, and whenever the
+     * content of the tag is edited from outside.
+     *
+     * Use it for everything the tag adds to the markup: roles, ARIA attributes,
+     * extra elements. A morph swap makes the content equal to the HTML from
+     * the server, which does not have those additions.
+     */
+    keep(update: () => void): void;
 
-// FazComment extends the standard Comment node to include FazElement reactivity.
-export interface FazComment extends Comment {
-    fazElement: FazElement | undefined;
-} 
+    /**
+     * Runs start each time the tag enters the page, and what start returns each
+     * time it leaves. For timers and listeners outside the tag.
+     */
+    live(start: () => void | (() => void)): void;
 
-// FazNode extends ChildNode to include FazElement reactivity.
-export interface FazNode extends ChildNode {
-    fazElement: FazElement | undefined;
+    // Tells the page that something happened, with a bubbling faz-<name> event.
+    emit(name: string, detail?: unknown): void;
 }
 
-// Main FazElement class, extends HTMLElement to provide custom logic and reactivity for web components.
-export class FazElement extends HTMLElement {
+export type FazElement<A extends FazAttrs = {}, M = {}> =
+    HTMLElement & FazAttrValues<A> & FazActions & M;
 
-    // Reactive properties for component state.
-    public active!: boolean;
-    public connected!: boolean;
-    public content: string|undefined;
-    public debug!: boolean;
-    public disabled: boolean|undefined;
-    public extraClasses!: string;
-    public fazChildren!: FazElement[];
-    public fazElement: FazElement | undefined;
-    public fazRole: FazAttributeRole;
-    public idGenerated: boolean = false;
-    public loading!: boolean;
-    public parent: FazElement | undefined;
-    public reload!: boolean;
-    public link: string|undefined;
+interface State {
+    attrs: FazAttrs;
+    signals: Record<string, ReturnType<typeof createSignal<unknown>>>;
+    // Changes when the content is edited from outside.
+    edits: ReturnType<typeof createSignal<void>>;
+    observer: MutationObserver;
+    starts: (() => void | (() => void))[];
+    stops: (() => void)[];
+    // A constructor must not touch attributes, so writing waits for the page.
+    entered: boolean;
+    ready: boolean;
+    running: boolean;
+}
 
-    // Prefix for children and rendered child tracking.
-    public childPrefix: string = "";
-    public renderedChild: ChildNode | null = null;
-    private comment: FazComment | null = null;
-    public source: any;
-    private observer: MutationObserver | null = null;
-    private isMoving: boolean = false;
-    private hostInitialized: boolean = false;
+const states = new WeakMap<Node, State>();
 
-    // Constructor initializes reactivity, attributes, and default state.
-    constructor() {
-        super();
+/**
+ * Makes a tag: "faz" is Portuguese for "makes".
+ *
+ *   fazElement("order-card", { total: { type: Number, default: 0 } }, tag => {
+ *       tag.keep(() => { tag.title = `Total: ${tag.total}`; });
+ *   });
+ *
+ * setup runs once per tag, when its content is in place. The markup comes from
+ * the page; setup only adds behavior. What it returns becomes public methods.
+ */
+export function fazElement<const A extends FazAttrs, M extends object | void = void>(
+    name: string, attrs: A, setup: (tag: FazElement<A>) => M
+): void {
+    for (const property of Object.keys(attrs).filter(key => key in HTMLElement.prototype)) {
+        console.warn(`Faz: ${property} replaces a native property in ${name}`);
+    }
 
-        const config = {
-            active: false,
-            connected: false,
-            content: undefined as string | undefined,
-            debug: false,
-            disabled: undefined as boolean | undefined,
-            extraClasses: "",
-            fazChildren: [] as FazElement[],
-            fazElement: undefined as FazElement | undefined,
-            fazRole: undefined as FazAttributeRole,
-            loading: true,
-            parent: undefined as FazElement | undefined,
-            reload: true,
-            link: undefined as string | undefined,
-        };
+    // The browser only accepts a class. Everything it does is in the functions.
+    class Tag extends HTMLElement {
+        static observedAttributes = Object.keys(attrs).map(attrName);
 
-        (Object.keys(config) as Array<keyof typeof config>).forEach((key) => {
-            bindReactive(this, key as any, config[key]);
+        constructor() {
+            super();
+            states.set(this, createState(this, attrs));
+        }
+
+        connectedCallback() {
+            enter(this, setup as unknown as (tag: HTMLElement) => object | void);
+        }
+
+        disconnectedCallback() {
+            leave(this);
+        }
+
+        attributeChangedCallback(attribute: string, _: string | null, text: string | null) {
+            follow(this, attribute, text);
+        }
+    }
+
+    for (const property of Object.keys(attrs)) {
+        Object.defineProperty(Tag.prototype, property, {
+            configurable: true,
+            enumerable: true,
+            get() { return states.get(this)!.signals[property][0](); },
+            set(value) { write(this, property, value); },
         });
+    }
+    Object.assign(Tag.prototype, { keep, live, emit });
 
-        for (const attribute of this.attributes) {
-            switch (attribute.name.toLowerCase()) {
-                case "active":
-                    this.active = toBoolean(attribute.value);
-                    break;
-                case "class":
-                case "fazclass":
-                case "faz-class":
-                    this.extraClasses = attribute.value;
-                    break;
-                case "content":
-                    this.content = attribute.value;
-                    break;
-                case "debug":
-                    this.debug = toBoolean(attribute.value);
-                    break;
-                case "disabled":
-                    this.disabled = toBoolean(attribute.value);
-                    break;
-                case "id":
-                case "fazid":
-                case "faz-id":
-                    this.id = attribute.value;
-                    break;
-                case "href":
-                case "link":
-                    this.link = attribute.value;
-                    break;
-                case "role":
-                case "fazrole":
-                case "faz-role":
-                    this.fazRole = attribute.value as FazAttributeRole;
-                    break;
-            }
+    customElements.define(name, Tag);
+}
+
+function createState(tag: HTMLElement, attrs: FazAttrs): State {
+    const signals = Object.fromEntries(Object.entries(attrs)
+        .map(([property, attr]) => [property, createSignal<unknown>(attr.default)]));
+    return {
+        attrs,
+        signals,
+        edits: createSignal<void>(undefined, { equals: false }),
+        observer: new MutationObserver(records => {
+            if (records.some(record => owner(record.target) === tag)) restore(tag);
+        }),
+        starts: [],
+        stops: [],
+        entered: false,
+        ready: false,
+        running: false,
+    };
+}
+
+function enter(tag: HTMLElement, setup: (tag: HTMLElement) => object | void) {
+    const state = states.get(tag)!;
+    state.entered = true;
+    for (const property of Object.keys(state.attrs)) {
+        // Set by the page before the tag was defined, so it hides the property.
+        const early = Object.getOwnPropertyDescriptor(tag, property);
+        if (early) {
+            delete (tag as any)[property];
+            (tag as any)[property] = early.value;
         }
-
-        this.childPrefix = "__child-prefix__";
-        // If source is present, remove all child nodes (for virtualized or remote sourced components).
-        if (this.source) {
-            console.debug(`The element ${this.id}  has a source attribute. All child nodes will be removed.`);
-            this.childNodes.forEach((node) => {
-                node.remove();
-            });
-        }
-        this.comment = (document.createComment(this.nodeName + " " + this.id) as FazComment);
-        bindReactive(this.comment, "fazElement", this);
+        reflect(tag, property, untrack(state.signals[property][0]));
     }
 
-    /**
-     * Initialize host DOM attributes after construction.
-     *
-     * Custom element constructors must not mutate attributes or children.
-     * Keep DOM-affecting setup in the connected lifecycle so elements created
-     * via document.createElement() can upgrade cleanly in browsers and jsdom.
-     */
-    private initializeHost() {
-        if (this.hostInitialized) return;
+    // Waits for the tags around it, which can be defined in the same script.
+    queueMicrotask(() => {
+        if (!tag.isConnected || state.running) return;
+        const isNew = !state.ready;
+        state.ready = true;
+        if (isNew) Object.assign(tag, setup(tag));
 
-        this.style.display = "contents";
-
-        if (!this.id) {
-            this.id = randomId();
-            this.idGenerated = true;
-        }
-
-        this.dataset['faz_element_item'] = this.tagName;
-
-        if (this.comment) {
-            this.comment.data = this.nodeName + " " + this.id;
-        }
-
-        this.hostInitialized = true;
-    }
-
-    /**
-     * Checks whether an added node can be safely moved into this element's
-     * content container.
-     */
-    private shouldRemapAddedNode(node: Node): boolean {
-        const contentChild = this.contentChild;
-
-        if (node === this || node.contains(this)) {
-            return false;
-        }
-
-        if (contentChild && node.contains(contentChild)) {
-            return false;
-        }
-
-        return true;
-    }
-
-    /**
-     * Set up a MutationObserver to handle external DOM changes (e.g., HTMX).
-     */
-    private setupMutationObserver() {
-        if (!this.observer) {
-            this.observer = new MutationObserver((mutations) => {
-                if (this.isMoving) return;
-
-                let shouldUpdateChildren = false;
-
-                for (const mutation of mutations) {
-                    if (mutation.type === "childList") {
-                        // Handle direct host additions only. Descendant additions
-                        // belong to component-rendered internals and must not be
-                        // remapped by the core observer.
-                        if (mutation.target === this && mutation.addedNodes.length > 0) {
-                            this.isMoving = true;
-                            mutation.addedNodes.forEach((node) => {
-                                if (
-                                    node.parentElement === this &&
-                                    node !== this.comment &&
-                                    node !== this.contentChild &&
-                                    this.shouldRemapAddedNode(node)
-                                ) {
-                                    this.addChild(node);
-                                }
-                            });
-                            this.isMoving = false;
-                            shouldUpdateChildren = true;
-                        }
-
-                        // Descendant removals can still affect fazChildren.
-                        if (mutation.removedNodes.length > 0) {
-                            shouldUpdateChildren = true;
-                        }
-                    }
-                }
-
-                if (shouldUpdateChildren) {
-                    this.updateFazChildren();
-                }
-            });
-        }
-
-        this.observer.observe(this, { childList: true, subtree: true });
-    }
-
-    /**
-     * Pauses MutationObserver delivery while Faz performs internal render DOM
-     * reshaping. This keeps the observer focused on external additions.
-     */
-    private pauseMutationObserver() {
-        this.observer?.disconnect();
-    }
-
-    /**
-     * Updates the reactive fazChildren list by scanning current child nodes.
-     */
-    private updateFazChildren() {
-        const items: FazElement[] = [];
-        // Deep scan for elements that are FazElements
-        const scan = (root: Node | null) => {
-            root?.childNodes.forEach((node) => {
-                if (node.nodeType === 1) {
-                    const el = node as HTMLElement;
-                    // Check if it's a FazElement (via our custom marker or duck typing)
-                    if (el.dataset?.['faz_element_item'] || (el as any).fazChildren !== undefined) {
-                        const item = el as unknown as FazElement;
-                        item.parent = this as FazElement;
-                        items.push(item);
-                    } else {
-                        // Only recurse if it's NOT a FazElement (to find nested ones in wrappers)
-                        // If it IS a FazElement, its own observer will handle its children.
-                        scan(node);
-                    }
-                }
-            });
-        };
-        
-        scan(this);
-        if (
-            items.length !== this.fazChildren.length ||
-            items.some((item, index) => item !== this.fazChildren[index])
-        ) {
-            this.fazChildren = items;
-        }
-    }
-
-    /**
-     * The `disconnectedCallback` is a built-in lifecycle method of custom elements.
-     * It is called automatically by the browser when the element is removed from the DOM.
-     */
-    disconnectedCallback() {
-        if (this.connected) {
-            this.observer?.disconnect();
-            this.comment?.parentElement?.removeChild(this.comment);
-            this.disconnect();
-        }
-    }
-
-    /**
-     * Custom cleanup method for the component.
-     * Implement additional resource or event listener cleanups here as needed.
-     * Currently empty.
-     */
-    disconnect() {
-    }
-
-    // Check if a specific extra class is present.
-    hasExtraClass(value: string): boolean {
-        const extraClasses = this.extraClasses.trim().split(" ");
-        return extraClasses.find(
-            item => item == value.toLowerCase()) !== undefined;
-    }
-
-    // Check if any extra classes are present.
-    hasExtraClasses(): boolean {
-        return this.extraClasses.trim().split(" ").length > 0;
-    }
-
-    // Add a new extra class if not already present.
-    pushExtraClass(value: string) {
-        value = value.trim();
-        if (!this.hasExtraClass(value)) {
-            const extraClasses = this.extraClasses.trim().split(" ");
-            extraClasses.push(value);
-            this.extraClasses = extraClasses.join(" ");
-        }
-    }
-
-    // Resolve the link attribute, returning a void href if disabled or missing.
-    resolveLink(): string | undefined  {
-        // From: https://stackoverflow.com/a/66717705/2887989
-        let voidHref = "#!";
-        const link = this.link;
-        if (this.disabled || link === undefined || link === "") {
-            return voidHref;
-        }
-        return this.link;
-    }
-
-    // Add a FazElement child to the list of reactive children.
-    addFazChild(child: FazElement) {
-        if (this.fazChildren.indexOf(child) === -1) {
-            const children = [...this.fazChildren] as FazElement[];
-            children.push(child);
-            this.fazChildren = children;
-        }
-    }
-
-    // Remove a FazElement child from the reactive children array.
-    removeFazChild(child: FazElement) {
-        if (this.fazChildren.indexOf(child) !== -1) {
-            const children = [...this.fazChildren] as FazElement[];
-            this.fazChildren = children.filter(i => i !== child);
-        }
-    }
-
-    // Get all children that are currently active.
-    get activeFazChildren(): FazElement[] {
-        return this.fazChildren.filter(child => {
-            return child.active;
-        })
-    }
-
-    // Get the first child node (used as content root).
-    get contentChild(): ChildNode | null {
-        return this.firstChild;
-    }
-
-    // Check if the link attribute is void (should not navigate).
-    get linkIsVoid() {
-        if (this.disabled) {
-            return true;
-        }
-        const linkResolved = this.resolveLink();
-        return linkResolved === undefined || linkResolved === "" || linkResolved === "#" || linkResolved === "#!";
-    }
-
-    // Add a child node to the content container.
-    addChild<T extends Node>(node: T): T {
-        const contentChild = this.contentChild;
-        if (!this.shouldRemapAddedNode(node)) {
-            return node;
-        }
-        if (contentChild && contentChild.nodeType === Node.ELEMENT_NODE) {
-            contentChild.appendChild(node);
+        state.running = true;
+        state.observer.observe(tag, { attributes: true, childList: true, subtree: true });
+        state.stops = state.starts.flatMap(start => start() ?? []);
+        if (isNew) {
+            emit.call(tag, "init");
         } else {
-            this.appendChild(node);
+            restore(tag);
         }
-        return node;
+    });
+}
+
+function leave(tag: HTMLElement) {
+    const state = states.get(tag)!;
+    state.running = false;
+    state.observer.disconnect();
+    state.stops.splice(0).forEach(stop => stop());
+}
+
+// The attribute changed in the page: the property follows.
+function follow(tag: HTMLElement, attribute: string, text: string | null) {
+    const { attrs, signals } = states.get(tag)!;
+    const property = Object.keys(attrs).find(key => attrName(key) === attribute)!;
+    const value = readAttr(property, attrs[property], text);
+    const [get, set] = signals[property];
+    if (untrack(get) !== value) set(() => value);
+}
+
+// The property was set in code: the attribute goes first, so whatever reacts
+// to the property already sees the styles that the attribute brings.
+function write(tag: HTMLElement, property: string, value: unknown) {
+    reflect(tag, property, value);
+    states.get(tag)!.signals[property][1](() => value);
+}
+
+function reflect(tag: HTMLElement, property: string, value: unknown) {
+    const { attrs, entered } = states.get(tag)!;
+    const attr: FazAttr = attrs[property];
+    if (!entered || !reflects(attr)) return;
+
+    const attribute = attrName(property);
+    const current = readAttr(property, attr, tag.getAttribute(attribute), false);
+    if (current === value || (attr.type === Boolean && Boolean(current) === Boolean(value))) return;
+
+    if (value === undefined || value === null || value === false) {
+        tag.removeAttribute(attribute);
+    } else {
+        tag.setAttribute(attribute, value === true ? "" : String(value));
     }
+}
 
-    // Lifecycle hook, can be overridden by subclasses for logic after showing.
-    afterShow():void {}
+// The closest Faz tag around a node, or the node itself.
+function owner(node: Node | null): Node | null {
+    while (node && !states.has(node)) node = node.parentNode;
+    return node;
+}
 
-    // Lifecycle hook, can be overridden by subclasses for logic before showing.
-    beforeShow():void {}
+function restore(tag: HTMLElement) {
+    const { edits, observer } = states.get(tag)!;
+    edits[1]();
+    // Drops the records of what was just written back.
+    observer.takeRecords();
+}
 
-    // Remove and collect all children, update fazChildren list.
-    collectChildren() { 
-        const children:Node[] = [];
-        const items: FazElement[] = [];
-        while(this.firstChild) {
-            const el = this.firstChild as HTMLElement;
-            if (this.firstChild.nodeType === 1 && (el.dataset?.['faz_element_item'] || (el as any).fazChildren !== undefined)) {
-                const item = this.firstChild as unknown as FazElement;
-                item.parent = this as FazElement;
-                items.push(item);
-                item.dataset['parent'] = this.id;
-            }
-            children.push(this.firstChild);
-            this.removeChild(this.firstChild);
-        }
-        if (items.length > 0) {
-            this.fazChildren = items;
-        }
-        return children;
-    }
+function keep(this: HTMLElement, update: () => void) {
+    const { edits } = states.get(this)!;
+    createRoot(() => createEffect(() => {
+        edits[0]();
+        update();
+    }));
+}
 
-    // Place previously collected children back into the DOM.
-    placeBackChildren(children: Node[]) {
-        children.forEach(child => {
-            this.addChild(child);
-        });
-    }
+function live(this: HTMLElement, start: () => void | (() => void)) {
+    const state = states.get(this)!;
+    state.starts.push(start);
+    if (state.running) state.stops.push(start() ?? (() => {}));
+}
 
-    // Standard web component lifecycle method: called when element is inserted
-    // into the DOM.
-    connectedCallback() {
-        this.initializeHost();
-
-        // Insert the comment node as a placeholder.
-        if (this.comment){
-            this.before(this.comment);
-        }
-
-        // Defer rendering and state updates until the next microtask to ensure
-        // all child custom elements are upgraded.
-        // This is necessary because, during connectedCallback, child elements
-        // may not be fully constructed or upgraded yet.
-        Promise.resolve().then(()=> {
-            if (this.loading) {
-                this.render();
-            }
-            this.connected = true;
-            this.loading = false;
-            this.setupMutationObserver();
-        });
-    }
-
-    // Lifecycle method to be overridden for loading logic.
-    load() {}
-
-    // Lifecycle method to be overridden for showing logic.
-    show() {}
-
-    // Main render method: load data, prepare, manipulate, and restore children.
-    render() {
-        const shouldResumeObserver = this.observer !== null;
-        this.pauseMutationObserver();
-        try {
-            this.load();
-            this.beforeShow();
-            const children = this.collectChildren();
-            this.show();
-            this.placeBackChildren(children);
-            this.afterShow();
-        } finally {
-            if (shouldResumeObserver) {
-                this.setupMutationObserver();
-            }
-        }
-    }
+function emit(this: HTMLElement, name: string, detail?: unknown) {
+    this.dispatchEvent(new CustomEvent(`faz-${name}`, { bubbles: true, detail }));
 }

@@ -1,188 +1,50 @@
-
-import { bindReactive } from "./reactivity";
+export interface FazPaginatorSource {
+    // Records in the whole list.
+    count: number;
+    page: number;
+    perPage: number;
+    // Page numbers shown at a time.
+    perBlock: number;
+}
 
 /**
- * FazPaginator is a pagination utility class built for use with Solid.js
- * reactive primitives.
- * It manages page, block, and record calculations for paginated collections,
- * offering helpers for navigation, state, and boundary conditions.
+ * Page math over anything that has count, page, perPage and perBlock.
+ *
+ * Nothing is copied: each value is computed from the source when it is read.
+ * When the source is a Faz element its attributes are signals, so whatever
+ * reads the paginator follows them.
  */
-export class FazPaginator {
-
-    // Number of total records/items
-    public count!: number;
-
-    // Current page number
-    public page!: number;
-
-    // Number of pages per block
-    public perBlock!: number;
-
-    // Number of records per page
-    public perPage!: number;
-
-    constructor() {
-        bindReactive(this, "count", 0);
-        bindReactive(this, "page", 1);
-        bindReactive(this, "perBlock", 10);
-        bindReactive(this, "perPage", 10);
-    }
-
-    /**
-     * Returns the total number of blocks needed for the current settings.
-     */
-    get blocks(): number {
-        const blocksFloor = Math.floor(this.pages / this.perBlock);
-        const reminder = this.pages % this.perBlock > 0 ? 1 : 0;
-        return blocksFloor + reminder;
-    }
-
-    /**
-     * Returns the total number of pages based on count and perPage.
-     */
-    get pages(): number {
-        if (this.count === 0) {
-            return 1;
-        }
-        const pagesFloor = Math.floor(this.count / this.perPage);
-        let remainder = this.count % this.perPage;
-        remainder = remainder > 0 ? 1 : 0;
-        return pagesFloor + remainder;
-    }
-
-    /**
-     * Returns a 'safe' current page value, always in the valid range.
-     * Adjusts the page if it's out of bounds.
-     */
-    get safePage(): number {
-        if (this.page < 1) {
-            this.page = 1;
-        }
-        if (this.pages < this.page) {
-            this.page = this.pages;
-        }
-        return this.page;
-    }
-
-    /**
-     * Returns the current block number (1-based) for the current page.
-     */
-    get block(): number {
-        if (this.safePage <= this.perBlock) {
-            return 1;
-        }
-        const currentBlockFloor = Math.floor(this.safePage / this.perBlock);
-        const remainder = this.safePage % this.perBlock;
-        const addRemainder = remainder > 0 ? 1 : 0;
-        return currentBlockFloor + addRemainder;
-    }
-
-    /**
-     * Returns the first page number in the current block.
-     */
-    get currentFirstPage(): number {
-        return (this.block * this.perBlock) - this.perBlock + 1;
-    }
-
-    /**
-     * Returns the last page number in the current block.
-     * Handles the last block which may have fewer pages.
-     */
-    get currentLastPage() {
-        if (this.isLastBlock) {
-            return this.currentFirstPage + this.pagesInLastBlock - 1;
-        }
-        return this.block * this.perBlock;
-    }
-    
-    /**
-     * Returns the number of pages in the last block.
-     */
-    get pagesInLastBlock(): number {
-        let lastBlockRemainder = this.pages % this.perBlock;
-        return lastBlockRemainder > 0 ? lastBlockRemainder : this.perBlock;
-    }
-
-    /**
-     * Returns an array of page numbers in the current block.
-     */
-    get blockPages(): number[] {
-        let pages = this.isLastBlock ? this.pagesInLastBlock : this.perBlock;
-        return Array(pages).fill(undefined).map((_, i) => i + this.currentFirstPage);
-    }
-
-    /**
-     * Checks if a given page is the current page.
-     * @param page Page number to check
-     */
-    isCurrentPage(page: number): boolean {
-        return page === this.safePage;
-    }
-
-    /**
-     * Is the current page the first page?
-     */
-    get isFirstPage() {
-        return this.safePage === 1
-    }
-
-    /**
-     * Is the current block the first block?
-     */
-    get isFirstBlock() {
-        return this.block === 1;
-    }
-
-    /**
-     * Is the current page the last page?
-     */
-    get isLastPage() {
-        return this.safePage >= this.pages;
-    }
-
-    /**
-     * Is the current block the last block?
-     */
-    get isLastBlock() {
-        return this.block >= this.blocks;
-    }
-
-    /**
-     * Does the pagination have multiple pages?
-     */
-    get hasMultiplePages() {
-        return this.pages > 1;
-    }
-
-    /**
-     * Does the pagination have multiple blocks?
-     */
-    get hasMultipleBlocks() {
-        return this.blocks > 1;
-    }
-
-    /**
-     * Returns the number of records in the last page.
-     */
-    get recordsInLastPage() {
-        let lastPageRemainder = this.count % this.perPage;
-        return lastPageRemainder > 0 ? lastPageRemainder : this.perPage;
-    }
-
-    /**
-     * Returns the absolute index of the first record on the current page.
-     */
-    get firstRecord() {
-        return (this.safePage * this.perPage) - this.perPage + 1;
-    }
-
-    /**
-     * Returns the absolute index of the last record on the current page.
-     */
-    get lastRecord() {
-        if (this.isLastPage) {
-            return this.firstRecord + this.recordsInLastPage - 1;
-        }
-        return this.safePage * this.perPage;
-    }
+export function fazPaginator(source: FazPaginatorSource) {
+    return {
+        get pages(): number {
+            return Math.max(1, Math.ceil(source.count / Math.max(1, source.perPage)));
+        },
+        // The page of the source, brought back into range.
+        get current(): number {
+            return Math.min(Math.max(1, source.page), this.pages);
+        },
+        get isFirst(): boolean {
+            return this.current === 1;
+        },
+        get isLast(): boolean {
+            return this.current === this.pages;
+        },
+        get firstOfBlock(): number {
+            const size = Math.max(1, source.perBlock);
+            return Math.floor((this.current - 1) / size) * size + 1;
+        },
+        get lastOfBlock(): number {
+            return Math.min(this.firstOfBlock + Math.max(1, source.perBlock) - 1, this.pages);
+        },
+        get blockPages(): number[] {
+            const first = this.firstOfBlock;
+            return Array.from({ length: this.lastOfBlock - first + 1 }, (_, index) => first + index);
+        },
+        get firstRecord(): number {
+            return source.count === 0 ? 0 : (this.current - 1) * source.perPage + 1;
+        },
+        get lastRecord(): number {
+            return Math.min(this.current * source.perPage, source.count);
+        },
+    };
 }

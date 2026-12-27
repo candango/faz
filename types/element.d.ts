@@ -1,87 +1,31 @@
-import { FazAttributeRole } from "./element-attributes";
-export interface FazComment extends Comment {
-    fazElement: FazElement | undefined;
-}
-export interface FazNode extends ChildNode {
-    fazElement: FazElement | undefined;
-}
-export declare class FazElement extends HTMLElement {
-    active: boolean;
-    connected: boolean;
-    content: string | undefined;
-    debug: boolean;
-    disabled: boolean | undefined;
-    extraClasses: string;
-    fazChildren: FazElement[];
-    fazElement: FazElement | undefined;
-    fazRole: FazAttributeRole;
-    idGenerated: boolean;
-    loading: boolean;
-    parent: FazElement | undefined;
-    reload: boolean;
-    link: string | undefined;
-    childPrefix: string;
-    renderedChild: ChildNode | null;
-    private comment;
-    source: any;
-    private observer;
-    private isMoving;
-    private hostInitialized;
-    constructor();
+import type { FazAttrs, FazAttrValues } from "./attrs";
+export interface FazActions {
     /**
-     * Initialize host DOM attributes after construction.
+     * Runs update now, whenever a signal it reads changes, and whenever the
+     * content of the tag is edited from outside.
      *
-     * Custom element constructors must not mutate attributes or children.
-     * Keep DOM-affecting setup in the connected lifecycle so elements created
-     * via document.createElement() can upgrade cleanly in browsers and jsdom.
+     * Use it for everything the tag adds to the markup: roles, ARIA attributes,
+     * extra elements. A morph swap makes the content equal to the HTML from
+     * the server, which does not have those additions.
      */
-    private initializeHost;
+    keep(update: () => void): void;
     /**
-     * Checks whether an added node can be safely moved into this element's
-     * content container.
+     * Runs start each time the tag enters the page, and what start returns each
+     * time it leaves. For timers and listeners outside the tag.
      */
-    private shouldRemapAddedNode;
-    /**
-     * Set up a MutationObserver to handle external DOM changes (e.g., HTMX).
-     */
-    private setupMutationObserver;
-    /**
-     * Pauses MutationObserver delivery while Faz performs internal render DOM
-     * reshaping. This keeps the observer focused on external additions.
-     */
-    private pauseMutationObserver;
-    /**
-     * Updates the reactive fazChildren list by scanning current child nodes.
-     */
-    private updateFazChildren;
-    /**
-     * The `disconnectedCallback` is a built-in lifecycle method of custom elements.
-     * It is called automatically by the browser when the element is removed from the DOM.
-     */
-    disconnectedCallback(): void;
-    /**
-     * Custom cleanup method for the component.
-     * Implement additional resource or event listener cleanups here as needed.
-     * Currently empty.
-     */
-    disconnect(): void;
-    hasExtraClass(value: string): boolean;
-    hasExtraClasses(): boolean;
-    pushExtraClass(value: string): void;
-    resolveLink(): string | undefined;
-    addFazChild(child: FazElement): void;
-    removeFazChild(child: FazElement): void;
-    get activeFazChildren(): FazElement[];
-    get contentChild(): ChildNode | null;
-    get linkIsVoid(): boolean;
-    addChild<T extends Node>(node: T): T;
-    afterShow(): void;
-    beforeShow(): void;
-    collectChildren(): Node[];
-    placeBackChildren(children: Node[]): void;
-    connectedCallback(): void;
-    load(): void;
-    show(): void;
-    render(): void;
+    live(start: () => void | (() => void)): void;
+    emit(name: string, detail?: unknown): void;
 }
+export type FazElement<A extends FazAttrs = {}, M = {}> = HTMLElement & FazAttrValues<A> & FazActions & M;
+/**
+ * Makes a tag: "faz" is Portuguese for "makes".
+ *
+ *   fazElement("order-card", { total: { type: Number, default: 0 } }, tag => {
+ *       tag.keep(() => { tag.title = `Total: ${tag.total}`; });
+ *   });
+ *
+ * setup runs once per tag, when its content is in place. The markup comes from
+ * the page; setup only adds behavior. What it returns becomes public methods.
+ */
+export declare function fazElement<const A extends FazAttrs, M extends object | void = void>(name: string, attrs: A, setup: (tag: FazElement<A>) => M): void;
 //# sourceMappingURL=element.d.ts.map
