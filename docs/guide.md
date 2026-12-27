@@ -55,6 +55,10 @@ function that runs once for each tag, when its content is in place.
 and the CSS first. When the script arrives it only adds behavior, so nothing
 moves on the screen.
 
+**A tag that only needs CSS needs no script.** Write `<order-note>` in the page
+and style `order-note`: the browser accepts any name with a hyphen. Faz does not
+know that tag, so it has no properties and fires no events.
+
 Load the CSS with a `<link>` in the `<head>`. Styles that arrive with the script
 make the page jump.
 
@@ -114,6 +118,11 @@ tag.keep(() => {
 extra elements. The server can rewrite the content of a tag at any moment, and
 `keep` puts the additions back.
 
+**The function can run many times**, also right after its own changes. Write it
+so that running it again changes nothing: set a value, or check before adding.
+Do not call `addEventListener` inside `keep`, because each run would add one
+more listener. Listeners go directly in the setup function.
+
 `keep` stays on while the tag exists, also while it is out of the page.
 
 ## While the tag is in the page
@@ -164,7 +173,7 @@ document.addEventListener("faz-change", event => {
 
 | Event | From | When |
 |---|---|---|
-| `faz-init` | Every tag | Once, when it is ready |
+| `faz-init` | Every tag made with `fazElement` | Once, when it is ready |
 | `faz-change` | Tags with a choice or a value | The user changes it |
 | Others, such as `faz-search` | The tag that needs it | See the tag |
 
@@ -172,6 +181,38 @@ document.addEventListener("faz-change", event => {
 - To receive the `faz-init` of tags already in the page, register the listener
   in a plain `<script>`. Module scripts run later.
 - With htmx, `hx-trigger="faz-change"` is enough to call the server.
+
+### Events that the page answers
+
+`emit` only tells. When the tag needs something back, make an event with a
+method for the answer:
+
+```ts
+class PriceEvent extends Event {
+    answer?: number | Promise<number>;
+
+    constructor(public readonly product: string) {
+        super("faz-price", { bubbles: true });
+    }
+
+    respondWith(price: number | Promise<number>) {
+        this.answer = price;
+    }
+}
+
+const event = new PriceEvent("coffee");
+tag.dispatchEvent(event);
+const price = await (event.answer ?? 0); // 0 when nobody answered
+```
+
+```js
+document.addEventListener("faz-price", event => {
+    event.respondWith(fetch(`/price/${event.product}`).then(answer => answer.json()));
+});
+```
+
+The page has to call `respondWith` inside the listener, before any `await`. The
+name `respondWith` is the one the browser uses in service workers.
 
 A tag never listens to its own events. For that there are signals and `keep`.
 
@@ -303,6 +344,32 @@ declare global {
 
 The second part lists the methods, if there are any.
 `FazTagAttributes<typeof attrs>` gives the attributes for JSX, with hyphens.
+
+## Testing a tag
+
+A test puts the HTML in the page, as the server would, and waits one step: setup
+runs right after the tag enters the page, not during it. With Vitest and jsdom:
+
+```ts
+import { expect, test } from "vitest";
+import "../src/order-card";
+
+const show = async (html: string) => {
+    document.body.innerHTML = html;
+    await Promise.resolve();
+};
+
+test("adds one", async () => {
+    await show(`<order-card total="1"><output></output><button>Add</button></order-card>`);
+    document.querySelector("button")!.click();
+    expect(document.querySelector("output")!.textContent).toBe("2.00");
+});
+```
+
+- Changing a property updates the tag at once. An edit from outside, such as
+  `innerHTML`, needs the same `await` before you check what `keep` put back.
+- jsdom does not draw. Sizes, colors, `::before` and what is visible need a real
+  browser.
 
 ## Shipping your tags
 
