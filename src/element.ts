@@ -14,10 +14,17 @@ export interface FazActions {
     keep(update: () => void): void;
 
     /**
-     * Runs start each time the tag enters the page, and what start returns each
-     * time it leaves. For timers and listeners outside the tag.
+     * Runs update when the tag enters the page and then at each interval, until
+     * the tag leaves. It starts again when the tag returns.
      */
-    live(start: () => void | (() => void)): void;
+    repeat(update: () => void, milliseconds: number): void;
+
+    /**
+     * Runs start each time the tag enters the page, and what start returns each
+     * time it leaves. For what the tag has to clean up, such as a listener on
+     * the document or a connection.
+     */
+    whileLive(start: () => void | (() => void)): void;
 
     // Tells the page that something happened, with a bubbling faz-<name> event.
     emit(name: string, detail?: unknown): void;
@@ -89,7 +96,7 @@ export function fazElement<const A extends FazAttrs, M extends object | void = v
             set(value) { write(this, property, value); },
         });
     }
-    Object.assign(Tag.prototype, { keep, live, emit });
+    Object.assign(Tag.prototype, { keep, repeat, whileLive, emit });
 
     customElements.define(name, Tag);
 }
@@ -203,7 +210,15 @@ function keep(this: HTMLElement, update: () => void) {
     }));
 }
 
-function live(this: HTMLElement, start: () => void | (() => void)) {
+function repeat(this: HTMLElement, update: () => void, milliseconds: number) {
+    whileLive.call(this, () => {
+        update();
+        const timer = setInterval(update, milliseconds);
+        return () => clearInterval(timer);
+    });
+}
+
+function whileLive(this: HTMLElement, start: () => void | (() => void)) {
     const state = states.get(this)!;
     state.starts.push(start);
     if (state.running) state.stops.push(start() ?? (() => {}));

@@ -114,19 +114,33 @@ tag.keep(() => {
 extra elements. The server can rewrite the content of a tag at any moment, and
 `keep` puts the additions back.
 
-`keep` stays on while the tag exists, also while it is out of the page. For what
-must stop when the tag leaves, use `live`:
+`keep` stays on while the tag exists, also while it is out of the page.
+
+## While the tag is in the page
+
+`tag.repeat(update, milliseconds)` runs `update` when the tag enters the page and
+then at each interval:
 
 ```ts
-tag.live(() => {
-    const timer = setInterval(refresh, 60_000);
-    return () => clearInterval(timer);
+tag.repeat(refresh, 60_000);
+```
+
+Faz stops the timer when the tag leaves and starts it again if the tag returns.
+
+For anything else that has to be turned off, use `tag.whileLive(start)`. You say
+how it starts and return how it stops. Faz calls each one at the right moment:
+
+```ts
+tag.whileLive(() => {
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
 });
 ```
 
-`tag.live(start)` runs `start` each time the tag enters the page, and what it
-returns each time the tag leaves. It is for timers and for listeners on
-`document` or `window`. A listener on the tag itself needs no `live`.
+It is for listeners on `document` or `window` and for open connections. A
+listener on the tag itself does not need it.
+
+## State of the tag
 
 For state that the page should not see, use a Solid signal:
 

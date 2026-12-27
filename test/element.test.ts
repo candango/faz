@@ -23,7 +23,7 @@ fazElement("faz-box", attrs, tag => {
         tag.setAttribute("role", tag.active ? "on" : "off");
         if (!tag.querySelector(":scope > i")) tag.append(document.createElement("i"));
     });
-    tag.live(() => {
+    tag.whileLive(() => {
         log.push(`start ${tag.id}`);
         return () => log.push(`stop ${tag.id}`);
     });
@@ -200,5 +200,33 @@ describe("talking to the page", () => {
         await tick();
         document.removeEventListener("faz-init", listen);
         expect(said).toEqual(["hello from a", "hello from b"]);
+    });
+});
+
+describe("repeat", () => {
+    test("runs on entering, at each interval, and only while in the page", async () => {
+        vi.useFakeTimers();
+        try {
+            const refresh = vi.fn();
+            fazElement("faz-clock", {}, tag => { tag.repeat(refresh, 60_000); });
+            const clock = document.createElement("faz-clock");
+            document.body.append(clock);
+            await Promise.resolve();
+            expect(refresh).toHaveBeenCalledTimes(1);
+            vi.advanceTimersByTime(120_000);
+            expect(refresh).toHaveBeenCalledTimes(3);
+
+            clock.remove();
+            expect(vi.getTimerCount()).toBe(0);
+            vi.advanceTimersByTime(120_000);
+            expect(refresh).toHaveBeenCalledTimes(3);
+
+            document.body.append(clock);
+            await Promise.resolve();
+            expect(refresh).toHaveBeenCalledTimes(4);
+            expect(vi.getTimerCount()).toBe(1);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });

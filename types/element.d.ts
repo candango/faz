@@ -10,10 +10,16 @@ export interface FazActions {
      */
     keep(update: () => void): void;
     /**
-     * Runs start each time the tag enters the page, and what start returns each
-     * time it leaves. For timers and listeners outside the tag.
+     * Runs update when the tag enters the page and then at each interval, until
+     * the tag leaves. It starts again when the tag returns.
      */
-    live(start: () => void | (() => void)): void;
+    repeat(update: () => void, milliseconds: number): void;
+    /**
+     * Runs start each time the tag enters the page, and what start returns each
+     * time it leaves. For what the tag has to clean up, such as a listener on
+     * the document or a connection.
+     */
+    whileLive(start: () => void | (() => void)): void;
     emit(name: string, detail?: unknown): void;
 }
 export type FazElement<A extends FazAttrs = {}, M = {}> = HTMLElement & FazAttrValues<A> & FazActions & M;
