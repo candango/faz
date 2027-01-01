@@ -1,28 +1,37 @@
-import { fazElement, fazErrors } from "../../src";
+import { fazElement, fazForm } from "../../src";
 
 // Sends the form without leaving the page and shows what the server rejected.
 fazElement("order-form", {}, tag => {
-    const errors = fazErrors();
-    const form = tag.querySelector("form")!;
+    const form = fazForm(tag);
     const output = tag.querySelector("output")!;
 
     tag.keep(() => {
         tag.querySelectorAll<HTMLElement>("[data-error]").forEach(place => {
-            place.textContent = errors.of(place.dataset.error!).join(", ");
+            place.textContent = form.getErrorsFor(place.dataset.error!).join(", ");
         });
     });
 
-    form.addEventListener("submit", async event => {
+    tag.addEventListener("submit", async event => {
         event.preventDefault();
-        const response = await fetch(form.action, {
+        const response = await fetch(form.action!, {
             method: form.method,
-            body: new URLSearchParams(new FormData(form) as unknown as Record<string, string>),
+            body: new URLSearchParams(form.values as Record<string, string>),
         });
         const answer: { errors: Record<string, string[]> } = await response.json();
-        errors.clear();
+        form.clearErrors();
         for (const [field, messages] of Object.entries(answer.errors)) {
-            messages.forEach(message => errors.add(field, message));
+            messages.forEach(message => form.pushError(field, message));
         }
         output.textContent = response.ok ? "Saved" : "";
     });
+
+    return {
+        state: () => ({
+            action: form.action,
+            method: form.method,
+            values: form.values,
+            errors: form.errors,
+            hasErrors: form.hasErrors(),
+        }),
+    };
 });

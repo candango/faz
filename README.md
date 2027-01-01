@@ -50,7 +50,7 @@ The package exposes built ESM and declaration artifacts through the package expo
 import {
   bindReactive,
   fazElement,
-  fazErrors,
+  fazForm,
   fazPaginator,
   randomId,
   toBoolean,

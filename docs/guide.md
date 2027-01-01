@@ -279,18 +279,21 @@ It also works with a plain object, which makes it easy to test:
 fazPaginator({ count: 95, page: 1, perPage: 10, perBlock: 10 }).pages; // 10
 ```
 
-`fazErrors` keeps the errors of a form by field, as a signal:
+`fazForm` reads the form that is already in the page and keeps its errors by
+field, as a signal:
 
 ```ts
-const errors = fazErrors();
-errors.add("email", "Not a valid address");
+const form = fazForm(tag);
+form.values; // { email: "ana" }
+form.pushError("email", "Not a valid address");
 
 tag.keep(() => {
-    output.textContent = errors.of("email").join(", ");
+    output.textContent = form.getErrorsFor("email").join(", ");
 });
 ```
 
-It also has `errors.any`, `errors.clear("email")` and `errors.clear()`.
+It also has `action`, `method`, `hasErrors()`, `hasErrorsFor("email")`,
+`clearErrorsFor("email")` and `clearErrors()`.
 
 Attributes are shared the same way: keep a table and spread it,
 `{ ...common, total: { type: Number } }`.
