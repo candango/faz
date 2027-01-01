@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Faz: why not let the server write the HTML?</title>
+    <meta name="description" content="Faz makes tags. The page brings the markup, the tag brings the behavior.">
+    <link rel="icon" href="/faz-favicon.svg">
+    <script>if (localStorage.theme) document.documentElement.dataset.theme = localStorage.theme;</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&amp;family=JetBrains+Mono&amp;family=Outfit:wght@700;800&amp;display=swap">
+    <link rel="stylesheet" href="/site.css">
+    <script defer src="/htmx-4.0.2.min.js"></script>
+    <script type="module" src="tags.js"></script>
+    <script type="module" src="page.js"></script>
+</head>
+<body>
+    <header class="top">
+        <div class="wrap">
+            <a class="home" href="./" aria-label="Faz, home"><svg viewBox="0 0 308 140" aria-hidden="true"><path fill="var(--logo)" fill-rule="evenodd" d="M0 28H28V58H82V86H28V140H0ZM148 140H198V90A50 50 0 1 0 148 140ZM148 112A22 22 0 1 1 170 90V112ZM214 40H308L264.8 112H308V140H214L257.2 68H214Z"/><path fill="#D4AA00" d="M0 0H100V28H0ZM112 0H308V28H112Z"/></svg></a>
+            <nav aria-label="Main">
+                <a href="https://github.com/candango/faz/blob/develop/docs/guide.md">Guide</a>
+                <a class="wide" href="form.html">Form</a>
+                <a href="story.html">Story</a>
+                <a class="wide" href="https://github.com/candango/faz">GitHub</a>
+                <theme-switch>
+                    <button type="button">
+                        <span class="system"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path class="full" d="M12 3a9 9 0 0 1 0 18Z"/></svg><span class="hidden">Theme: same as the system</span></span>
+                        <span class="light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg><span class="hidden">Theme: light</span></span>
+                        <span class="dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A9 9 0 0 1 9.5 3.5 9 9 0 1 0 20.5 14.5Z"/></svg><span class="hidden">Theme: dark</span></span>
+                    </button>
+                </theme-switch>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <section class="band">
+            <div class="wrap pair">
+                <div class="stack">
+                    <h1>Your server already writes HTML. Why not let it?</h1>
+                    <p class="lead">Faz makes tags. The page brings the markup, the tag brings the behavior.</p>
+                    <div class="actions">
+                        <a class="button primary" href="https://github.com/candango/faz/blob/develop/docs/guide.md">Get started</a>
+                        <a class="button" href="https://github.com/candango/faz">See on GitHub</a>
+                    </div>
+                    <copy-line><code>npm i faz@next</code><button type="button">Copy</button></copy-line>
+                    <p class="note">0.7.0 is a release candidate. Not verified in Safari yet.</p>
+                </div>
+                <div class="stack">
+<pre tabindex="0" aria-label="HTML of the card"><code>&lt;<b>order-card</b> total="42"&gt;
+    &lt;span&gt;Total: &lt;output&gt;42.00&lt;/output&gt;&lt;/span&gt;
+    &lt;button type="button"&gt;Add one&lt;/button&gt;
+&lt;/<b>order-card</b>&gt;</code></pre>
+                    <order-card id="first" total="42">
+                        <span>Total: <output>42.00</output></span>
+                        <button type="button">Add one</button>
+                    </order-card>
+                    <p class="note">This is that HTML, running. Click it.</p>
+                    <p class="note">Source: <a href="https://github.com/candango/faz/blob/develop/site/tags.js">tags.js</a></p>
+                </div>
+            </div>
+        </section>
+
+        <section class="band"><div class="wrap pair">
+            <div class="stack">
+                <h2>Why not send the screen ready?</h2>
+                <p>The browser paints the HTML and the CSS first. The script arrives later and only adds behavior, so nothing jumps.</p>
+            </div>
+            <div class="stack">
+                <iframe title="The same card with scripts turned off" sandbox="allow-same-origin" srcdoc='<!doctype html><html lang="en"><link rel="stylesheet" href="site.css"><body class="bare"><order-card total="42"><span>Total: <output>42.00</output></span><button type="button">Add one</button></order-card>'></iframe>
+                <p class="note">The same card with scripts turned off. The button does nothing yet, but the screen is already right.</p>
+            </div>
+        </div></section>
+
+        <section class="band"><div class="wrap pair">
+            <div class="stack">
+                <h2>Why not call things by their name?</h2>
+                <p>An order card is an <code>order-card</code>. Whoever opens the template knows what it is, and where to look for what it does.</p>
+            </div>
+            <div class="stack">
+<pre tabindex="0" aria-label="A card made of generic elements"><code>&lt;div class="card js-order" data-total="42"
+     data-action="click-&gt;order#add"&gt;</code></pre>
+<pre tabindex="0" aria-label="The same card as a tag"><code>&lt;<b>order-card</b> total="42"&gt;</code></pre>
+            </div>
+        </div></section>
+
+        <section class="band"><div class="wrap pair">
+            <div class="stack">
+                <h2>Why not write only the behavior?</h2>
+                <p>This is the whole script of the card. There is no markup in it, because the page already has it.</p>
+                <p><code>keep</code> runs again when the total changes, and when someone changes the HTML inside the tag.</p>
+            </div>
+<pre id="script" tabindex="0" aria-label="Script of the card"><code>import { fazElement } from "faz";
+
+const attrs = { total: { type: Number, default: 0 } };
+
+fazElement("<b>order-card</b>", attrs, tag =&gt; {
+    tag.keep(() =&gt; {
+        const output = tag.querySelector("output");
+        output.textContent = tag.total.toFixed(2);
+    });
+
+    tag.addEventListener("click", event =&gt; {
+        const button = event.target.closest("button");
+        if (button) tag.total += 1;
+    });
+});</code></pre>
+        </div></section>
+
+        <section class="band" id="solid"><div class="wrap pair">
+            <div class="stack">
+                <h2>Aha! It runs on SolidJS.</h2>
+                <p>Faz is built on the signals of <a href="https://www.solidjs.com">SolidJS</a>. When the total changes, only that <code>&lt;output&gt;</code> changes. There is no virtual DOM and no second copy of your page.</p>
+                <p>The signals are yours too: use them for what the page does not need to see.</p>
+                <p class="note">Faz, Solid and every tag of this page: about 6 KB of script, compressed.</p>
+            </div>
+<pre tabindex="0" aria-label="A Solid signal inside a tag"><code>import { <b>createSignal</b> } from "solid-js";
+
+const [busy, setBusy] = <b>createSignal</b>(false);
+
+tag.keep(() =&gt; {
+    tag.setAttribute("aria-busy", String(busy()));
+});</code></pre>
+        </div></section>
+
+        <section class="band"><div class="wrap pair">
+            <div class="stack">
+                <h2>Why not let the server change the screen?</h2>
+                <p>Add a few, then swap the HTML inside the card. The new button works and the total is still there.</p>
+                <p><a href="https://htmx.org">htmx</a> brings the new HTML, and the tag carries on.</p>
+            </div>
+            <div class="stack">
+                <order-card id="swapped" total="42">
+                    <span>Total: <output>42.00</output></span>
+                    <button type="button">Add one</button>
+                </order-card>
+                <button class="start" type="button" hx-get="card.htm" hx-target="#swapped" hx-swap="innerHTML">Swap the HTML</button>
+<pre tabindex="0" aria-label="The button that swaps the HTML"><code>&lt;button <b>hx-get</b>="card.htm"
+        <b>hx-target</b>="#swapped"&gt;</code></pre>
+                <p class="note">Source: <a href="https://github.com/candango/faz/blob/develop/site/public/card.htm">card.htm</a>, <a href="https://github.com/candango/faz/blob/develop/site/tags.js">tags.js</a></p>
+            </div>
+        </div></section>
+
+        <section class="band" id="htmx"><div class="wrap pair">
+            <div class="stack">
+                <h2>Why not skip the JavaScript?</h2>
+                <p>This list is all <a href="https://htmx.org">htmx</a>. It has no tag of ours and no script of ours. The button asks for more HTML, and the server answers with rows and the next button.</p>
+                <p>No store, no JSON, no hydration. Nobody was harmed, except maybe a <code>package.json</code>.</p>
+                <p class="note">JavaScript written for this list: 0 lines. htmx is JavaScript, but somebody else already wrote it.</p>
+            </div>
+            <div class="stack">
+                <ul class="orders">
+                    <li><span>Order 1042</span><span>42.00</span></li>
+                    <li><span>Order 1043</span><span>15.90</span></li>
+                    <li><span>Order 1044</span><span>120.00</span></li>
+                    <li><button type="button" hx-get="orders-2.htm" hx-target="closest li" hx-swap="outerHTML">Load more</button></li>
+                </ul>
+<pre tabindex="0" aria-label="The Load more button"><code>&lt;button <b>hx-get</b>="orders-2.htm"
+        <b>hx-target</b>="closest li"
+        <b>hx-swap</b>="outerHTML"&gt;</code></pre>
+                <p class="note">Source: <a href="https://github.com/candango/faz/blob/develop/site/public/orders-2.htm">orders-2.htm</a>, <a href="https://github.com/candango/faz/blob/develop/site/public/orders-3.htm">orders-3.htm</a></p>
+            </div>
+        </div></section>
+
+        <section class="band" id="inside"><div class="wrap pair">
+            <div class="stack">
+                <h2>Why not look inside?</h2>
+                <p>This pagination shows its own state. Click a page or change the numbers, and the panel follows.</p>
+                <p>Try it from outside too: edit <code>page</code> on the tag, or paste these in the console.</p>
+<pre tabindex="0" aria-label="The pagination tag"><code>&lt;<b>order-pages</b> id="orders" count="95" page="3" debug&gt;</code></pre>
+                <copy-line><code tabindex="0">orders.page = 7</code><button type="button">Copy</button></copy-line>
+                <copy-line><code tabindex="0">orders.perPage = 25</code><button type="button">Copy</button></copy-line>
+                <copy-line><code tabindex="0">orders.count = 1000</code><button type="button">Copy</button></copy-line>
+                <copy-line><code tabindex="0">orders.toggleAttribute("debug")</code><button type="button">Copy</button></copy-line>
+                <p class="note">Source: <a href="https://github.com/candango/faz/blob/develop/site/pages.js">pages.js</a>, <a href="https://github.com/candango/faz/blob/develop/site/index.html">index.html</a></p>
+            </div>
+            <order-pages id="orders" count="95" page="3" debug>
+                <p>Orders <output data-records>21 to 30 of 95</output></p>
+                <nav aria-label="Pages of orders">
+                    <button type="button" data-first>First</button>
+                    <button type="button" data-previous-block hidden>Previous 5</button>
+                    <button type="button" data-previous>Previous</button>
+                    <span data-numbers><button type="button">1</button><button type="button">2</button><button type="button" aria-current="page">3</button><button type="button">4</button><button type="button">5</button></span>
+                    <button type="button" data-next>Next</button>
+                    <button type="button" data-next-block>Next 5</button>
+                    <button type="button" data-last>Last</button>
+                </nav>
+                <fieldset>
+                    <legend>Change it</legend>
+                    <label>Orders <input type="number" name="count" min="0" max="9999" value="95"></label>
+                    <label>Per page <input type="number" name="perPage" min="1" max="100" value="10"></label>
+                    <label><input type="checkbox" name="debug" checked> Debug</label>
+                </fieldset>
+            </order-pages>
+        </div></section>
+
+        <section class="band" id="console"><div class="wrap pair">
+            <div class="stack">
+                <h2>Why not try it in the console?</h2>
+                <p>Open the browser tools, go to the Console and paste. These work on this page, with the tags you just saw.</p>
+                <p>A tag is an element like any other. There is nothing to install and nothing to import to talk to it.</p>
+            </div>
+            <div class="stack">
+                <p class="note">Make the first order expensive.</p>
+                <copy-line><code tabindex="0">first.total = 1000</code><button type="button">Copy</button></copy-line>
+                <p class="note">Listen to the pagination, then click a page.</p>
+                <copy-line><code tabindex="0">document.addEventListener("faz-change", event =&gt;
+    console.log(event.target.localName, event.detail));</code><button type="button">Copy</button></copy-line>
+                <p class="note">Make your first tag, right here.</p>
+                <copy-line><code tabindex="0">fazElement("say-oi", {}, tag =&gt; {
+    tag.addEventListener("click", () =&gt; alert("Oi!"));
+});
+document.querySelector("#console h2").insertAdjacentHTML(
+    "afterend", "&lt;say-oi&gt;&lt;button&gt;Click me&lt;/button&gt;&lt;/say-oi&gt;");</code><button type="button">Copy</button></copy-line>
+            </div>
+        </div></section>
+
+        <section class="band"><div class="wrap pair">
+            <div class="stack">
+                <h2>Why not use what you already have?</h2>
+                <p>If it writes HTML, it can write the tag. The script does not change.</p>
+            </div>
+            <dl>
+                <dt>Rust</dt><dd tabindex="0"><code>&lt;order-card total="{{ order.total }}"&gt;</code></dd>
+                <dt>Go</dt><dd tabindex="0"><code>&lt;order-card total="{{ .Order.Total }}"&gt;</code></dd>
+                <dt>Python</dt><dd tabindex="0"><code>&lt;order-card total="{{ order.total }}"&gt;</code></dd>
+                <dt>PHP</dt><dd tabindex="0"><code>&lt;order-card total="&lt;?= $order-&gt;total ?&gt;"&gt;</code></dd>
+            </dl>
+        </div></section>
+
+        <section class="band"><div class="wrap pair">
+            <h2>And when not?</h2>
+            <div class="stack">
+                <p>When the screen lives in the browser and not on the server:</p>
+                <ul>
+                    <li>an image editor or a spreadsheet;</li>
+                    <li>an app that has to work offline;</li>
+                    <li>a screen where almost every click changes everything.</li>
+                </ul>
+            </div>
+        </div></section>
+
+        <div class="call">
+            <div class="wrap">
+                <h2>So, why not?</h2>
+                <a class="button" href="https://github.com/candango/faz/blob/develop/docs/guide.md">Make your first tag</a>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="wrap">
+            <p><em lang="pt">Faz</em> is Portuguese for <em>makes</em>. It is also how you say <em>do it</em>. <a href="https://github.com/candango/faz/tree/develop/site">This page</a> is made with Faz, <a href="https://www.solidjs.com">SolidJS</a> and <a href="https://htmx.org">htmx</a>.</p>
+            <nav aria-label="Project">
+                <a href="form.html">Form</a>
+                <a href="https://github.com/candango/faz/blob/develop/LICENSE">MIT License</a>
+                <a href="https://github.com/candango/faz">GitHub</a>
+                <a href="https://www.npmjs.com/package/faz">npm</a>
+                <a href="https://github.com/candango">Candango</a>
+            </nav>
+        </div>
+    </footer>
+</body>
+</html>
