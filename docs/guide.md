@@ -252,8 +252,8 @@ when you need it instead of keeping a list of it.
 
 ## Sharing logic
 
-Put the logic in a function and use it inside the tag. Faz brings one for page
-math:
+Put the logic outside the tag and use it inside. Faz brings `fazPaginator` for
+page math:
 
 ```ts
 import { fazElement, fazPaginator } from "faz";
@@ -267,12 +267,25 @@ fazElement("order-pages", {
     const paginator = fazPaginator(tag);
 
     tag.keep(() => {
-        tag.textContent = `Page ${paginator.current} of ${paginator.pages}`;
+        tag.textContent = `Page ${paginator.safePage} of ${paginator.pages}`;
     });
 });
 ```
 
-`fazPaginator` reads the tag directly, so there is no second copy of the state.
+With a tag, `fazPaginator` reads and writes its attributes, so there is no second
+copy of the state. Ask it by name: `isFirstPage`, `isLastBlock`,
+`hasMultiplePages`, `blockPages`, `firstRecord`.
+
+`page` is the number that was asked for, and `safePage` is the nearest page that
+exists. `outOfRange` tells when they differ. For the numbers to show, `blockPages`
+changes a whole block at a time and `window(2)` keeps two pages on each side:
+
+```ts
+const paginator = fazPaginator({ count: 95, page: 7, perPage: 10, perBlock: 5 });
+paginator.blockPages; // [6, 7, 8, 9, 10]
+paginator.window(2);  // [5, 6, 7, 8, 9], and [1, 2, 3, 4, 5] on page 1
+```
+
 It also works with a plain object, which makes it easy to test:
 
 ```ts

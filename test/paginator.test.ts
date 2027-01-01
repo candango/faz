@@ -1,30 +1,174 @@
-import { expect, test } from "vitest";
+
 import { fazPaginator } from "../src/paginator";
+import { describe, expect, test } from "vitest";
 
-test("counts pages, blocks and records", () => {
-    const source = { count: 95, page: 12, perPage: 5, perBlock: 10 };
-    const paginator = fazPaginator(source);
-    expect([paginator.pages, paginator.current, paginator.isFirst, paginator.isLast])
-        .toEqual([19, 12, false, false]);
-    expect(paginator.blockPages).toEqual([11, 12, 13, 14, 15, 16, 17, 18, 19]);
-    expect([paginator.firstRecord, paginator.lastRecord]).toEqual([56, 60]);
+describe("Test Paginator", () => {
+    test("One page", () => {
+        const paginator = fazPaginator();
+        paginator.count = 10;
+        expect(paginator.pages).toBe(1);
+        expect(paginator.blocks).toBe(1);
 
-    source.page = 1;
-    expect([paginator.isFirst, paginator.lastOfBlock]).toEqual([true, 10]);
-});
+        expect(paginator.page).toBe(1);
+        expect(paginator.safePage).toBe(1);
+        expect(paginator.block).toBe(1);
+        expect(paginator.isLastPage).toBeTruthy();
+        expect(paginator.isLastBlock).toBeTruthy();
+        paginator.page = 0;
+        expect(paginator.safePage).toBe(1);
+        expect(paginator.page).toBe(0);
+        expect(paginator.isLastPage).toBeTruthy();
+        expect(paginator.isLastBlock).toBeTruthy();
+        expect(paginator.firstRecord).toBe(1);
+        expect(paginator.lastRecord).toBe(10);
+        expect(paginator.recordsInLastPage).toBe(10);
+        paginator.page = 2;
+        expect(paginator.safePage == 2).toBeFalsy();
+        expect(paginator.safePage).toBe(1);
+        expect(paginator.page).toBe(2);
+        expect(paginator.block).toBe(1);
+        expect(paginator.hasMultiplePages).toBeFalsy();
+        expect(paginator.hasMultipleBlocks).toBeFalsy();
+        expect(paginator.isLastPage).toBeTruthy();
+        expect(paginator.isLastBlock).toBeTruthy();
+        expect(paginator.pagesInLastBlock).toBe(1);
+        expect(paginator.firstRecord).toBe(1);
+        expect(paginator.lastRecord).toBe(10);
+        expect(paginator.recordsInLastPage).toBe(10);
+    });
+    test("More than one page, one block", () => {
+        const paginator = fazPaginator();
+        paginator.count = 91;
+        expect(paginator.blocks).toBe(1);
+        expect(paginator.pages).toBe(10);
 
-test("stays in range without changing the source", () => {
-    const source = { count: 0, page: 7, perPage: 10, perBlock: 10 };
-    const paginator = fazPaginator(source);
-    expect([paginator.current, paginator.pages, paginator.blockPages]).toEqual([1, 1, [1]]);
-    expect([paginator.firstRecord, paginator.lastRecord]).toEqual([0, 0]);
-    expect(source.page).toBe(7);
-});
+        expect(paginator.page).toBe(1);
+        expect(paginator.safePage).toBe(1);
+        expect(paginator.block).toBe(1);
+        expect(paginator.isFirstPage).toBeTruthy();
+        expect(paginator.isLastPage).toBeFalsy();
+        expect(paginator.isLastBlock).toBeTruthy();
+        expect(paginator.firstRecord).toBe(1);
+        expect(paginator.lastRecord).toBe(10);
+        paginator.page = 2;
+        expect(paginator.safePage).toBe(2);
+        expect(paginator.page).toBe(2);
+        expect(paginator.block).toBe(1);
+        expect(paginator.isFirstPage).toBeFalsy();
+        expect(paginator.isLastPage).toBeFalsy();
+        expect(paginator.isLastBlock).toBeTruthy();
+        expect(paginator.firstRecord).toBe(11);
+        expect(paginator.lastRecord).toBe(20);
+        paginator.page = 8;
+        expect(paginator.safePage).toBe(8);
+        expect(paginator.page).toBe(8);
+        expect(paginator.block).toBe(1);
+        expect(paginator.isFirstPage).toBeFalsy();
+        expect(paginator.isLastPage).toBeFalsy();
+        expect(paginator.isLastBlock).toBeTruthy();
+        expect(paginator.hasMultiplePages).toBeTruthy();
+        expect(paginator.hasMultipleBlocks).toBeFalsy();
+        expect(paginator.firstRecord).toBe(71);
+        expect(paginator.lastRecord).toBe(80);
+        paginator.page = 10;
+        expect(paginator.isFirstPage).toBeFalsy();
+        expect(paginator.isLastPage).toBeTruthy();
+        expect(paginator.isLastBlock).toBeTruthy();
+        expect(paginator.safePage).toBe(10);
+        expect(paginator.page).toBe(10);
+        expect(paginator.block).toBe(1);
+        expect(paginator.firstRecord).toBe(91);
+        expect(paginator.lastRecord).toBe(91);
+        expect(paginator.recordsInLastPage).toBe(1);
+        expect(paginator.pagesInLastBlock).toBe(10);
+    });
+    test("More than one page, more than one block", () => {
+        const paginator = fazPaginator();
+        paginator.count = 340;
+        expect(paginator.pages).toBe(34);
+        expect(paginator.blocks).toBe(4);
 
-test("handles full pages and uneven blocks", () => {
-    const full = fazPaginator({ count: 100, page: 10, perPage: 10, perBlock: 10 });
-    expect([full.pages, full.isLast, full.lastRecord]).toEqual([10, true, 100]);
-
-    const uneven = fazPaginator({ count: 340, page: 20, perPage: 10, perBlock: 7 });
-    expect(uneven.blockPages).toEqual([15, 16, 17, 18, 19, 20, 21]);
+        expect(paginator.page).toBe(1);
+        expect(paginator.safePage).toBe(1);
+        expect(paginator.block).toBe(1);
+        expect(paginator.isLastPage).toBeFalsy();
+        expect(paginator.isLastBlock).toBeFalsy();
+        expect(paginator.firstRecord).toBe(1);
+        expect(paginator.lastRecord).toBe(10);
+        paginator.page = 11;
+        expect(paginator.isLastPage).toBeFalsy();
+        expect(paginator.isLastBlock).toBeFalsy();
+        expect(paginator.safePage).toBe(11);
+        expect(paginator.page).toBe(11);
+        expect(paginator.block).toBe(2);
+        expect(paginator.firstRecord).toBe(101);
+        expect(paginator.lastRecord).toBe(110);
+        paginator.page = 25;
+        expect(paginator.isLastPage).toBeFalsy();
+        expect(paginator.isLastBlock).toBeFalsy();
+        expect(paginator.safePage).toBe(25);
+        expect(paginator.page).toBe(25);
+        expect(paginator.block).toBe(3);
+        expect(paginator.firstRecord).toBe(241);
+        expect(paginator.lastRecord).toBe(250);
+        paginator.page = 32;
+        expect(paginator.isLastPage).toBeFalsy();
+        expect(paginator.isLastBlock).toBeTruthy();
+        expect(paginator.pagesInLastBlock).toBe(4);
+        expect(paginator.safePage).toBe(32);
+        expect(paginator.page).toBe(32);
+        expect(paginator.block).toBe(4);
+        expect(paginator.firstRecord).toBe(311);
+        expect(paginator.lastRecord).toBe(320);
+        paginator.page = 34;
+        expect(paginator.isLastPage).toBeTruthy();
+        expect(paginator.isLastBlock).toBeTruthy();
+        expect(paginator.pagesInLastBlock).toBe(4);
+        expect(paginator.safePage).toBe(34);
+        expect(paginator.page).toBe(34);
+        expect(paginator.block).toBe(4);
+        expect(paginator.firstRecord).toBe(331);
+        expect(paginator.lastRecord).toBe(340);
+        paginator.page = 35;
+        expect(paginator.pagesInLastBlock).toBe(4);
+        expect(paginator.safePage).toBe(34);
+        expect(paginator.isLastPage).toBeTruthy();
+        expect(paginator.isLastBlock).toBeTruthy();
+        expect(paginator.page).toBe(35);
+        expect(paginator.block).toBe(4);
+        expect(paginator.firstRecord).toBe(331);
+        expect(paginator.lastRecord).toBe(340);
+    });
+    test("The edges of the current block", () => {
+        const paginator = fazPaginator({ count: 340, page: 25, perPage: 10, perBlock: 10 });
+        expect([paginator.blockStart, paginator.blockEnd]).toEqual([21, 30]);
+        paginator.page = 32;
+        expect([paginator.blockStart, paginator.blockEnd]).toEqual([31, 34]);
+    });
+    test("A page that does not exist", () => {
+        const paginator = fazPaginator({ count: 95, page: 500, perPage: 10, perBlock: 5 });
+        // Before and after the other calculations are read.
+        expect(paginator.outOfRange).toBe(true);
+        expect([paginator.safePage, paginator.block, paginator.lastRecord]).toEqual([10, 2, 95]);
+        expect([paginator.page, paginator.outOfRange]).toEqual([500, true]);
+        const outOfRange = (page: number) => { paginator.page = page; return paginator.outOfRange; };
+        expect([-1, 0, 1, 10, 11].map(outOfRange)).toEqual([true, true, false, false, true]);
+    });
+    test("A window around the current page", () => {
+        const paginator = fazPaginator({ count: 95, page: 7, perPage: 10, perBlock: 5 });
+        const at = (page: number, size = 2) => { paginator.page = page; return paginator.window(size); };
+        expect(at(7)).toEqual([5, 6, 7, 8, 9]);
+        // Filled at the ends.
+        expect(at(1)).toEqual([1, 2, 3, 4, 5]);
+        expect(at(2)).toEqual([1, 2, 3, 4, 5]);
+        expect(at(9)).toEqual([6, 7, 8, 9, 10]);
+        expect(at(10)).toEqual([6, 7, 8, 9, 10]);
+        expect(at(500)).toEqual([6, 7, 8, 9, 10]);
+        expect(at(7, 0)).toEqual([7]);
+        // Fewer pages than the window.
+        paginator.count = 25;
+        expect(at(2)).toEqual([1, 2, 3]);
+        paginator.count = 0;
+        expect(at(1)).toEqual([1]);
+    });
 });

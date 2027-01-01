@@ -4,6 +4,6 @@ export type { FazAttr, FazAttrs, FazAttrType, FazAttrValues, FazTagAttributes } 
 export { fazForm } from "./form";
 export type { FazForm } from "./form";
 export { fazPaginator } from "./paginator";
-export type { FazPaginatorSource } from "./paginator";
+export type { FazPaginator, FazPaginatorSource } from "./paginator";
 export { bindReactive } from "./reactivity";
 export { randomId, toBoolean } from "./values";
