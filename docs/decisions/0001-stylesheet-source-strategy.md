@@ -6,11 +6,11 @@
 
 ## Context
 
-Faz compiles its stylesheets with Less today:
+Until 0.7.0-rc.1, Faz compiled stylesheets with Less into `dist/css`. They
+styled components that no longer exist, so 0.7.0 removes them together with Less
+(candango/faz#181). The package has no stylesheet now: this decision is about
+the ones it may need later.
 
-- `package.json` runs `lessc` on `stylesheets/faz.less` and
-  `stylesheets/showcase.less` to produce `dist/css/*.css`.
-- `stylesheets/faz.less` only composes partials through `@import`.
 - Vite builds the JavaScript since 0.7.0, with `target: "esnext"`. The options
   below were written for the previous esbuild script.
 
@@ -36,8 +36,7 @@ a build step.
 
 ## Decided
 
-- **Less is removed.** No new Less code. Migrating the existing Less
-  partials is its own plan, not part of the UI toolkit charter.
+- **Less is removed**, with every stylesheet it compiled. No new Less code.
 
 ## Open question
 

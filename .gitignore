@@ -6,9 +6,5 @@ package-lock.json
 # Idea metadata
 .idea/
 
-# Less
-stylesheets/*.css
-stylesheets/*.css.map
-
 # Project
 .gemini/

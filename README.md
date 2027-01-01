@@ -96,12 +96,6 @@ Run tests:
 pnpm test
 ```
 
-Run development stylesheet compilation:
-
-```bash
-pnpm run lessc:dev
-```
-
 Serve the showcase at http://localhost:8082, with Vite:
 
 ```bash
@@ -113,8 +107,7 @@ pnpm run showcase
 The build generates:
 
 - `dist/js/*` bundled ESM artifacts;
-- `dist/types/*` TypeScript declarations;
-- `dist/css/*` compiled stylesheets.
+- `dist/types/*` TypeScript declarations.
 
 The package entrypoint is `dist/js/index.js`, and the public type entrypoint is `dist/types/index.d.ts`.
 
