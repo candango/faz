@@ -6,20 +6,25 @@
     <title>Candango Faz - Form with errors from the server</title>
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="/showcase.css">
-    <script type="module" src="/src/order-form.ts"></script>
+    <script type="module" src="/src/form.ts"></script>
 </head>
 <body>
+    <p><a href="/">All pages</a></p>
     <h1>Form with errors from the server</h1>
-    <order-form>
-        <form method="post" action="/save" novalidate>
-            <label>Name <input name="name"></label>
-            <span data-error="name" role="alert"></span>
-            <label>Email <input name="email" type="email"></label>
-            <span data-error="email" role="alert"></span>
-            <button>Save</button>
-            <output></output>
-        </form>
-    </order-form>
-    <p><a href="/">Back</a></p>
+    <p>fazForm over the form of the page. The showcase server answers the request.</p>
+    <div id="stage">
+        <order-form>
+            <form method="post" action="/save" novalidate>
+                <label>Name <input name="name"></label>
+                <span data-error="name" role="alert"></span>
+                <label>Email <input name="email" type="email"></label>
+                <span data-error="email" role="alert"></span>
+                <button>Save</button>
+                <output></output>
+            </form>
+        </order-form>
+        <state-of></state-of>
+    </div>
+    <section id="checks"></section>
 </body>
 </html>

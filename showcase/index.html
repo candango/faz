@@ -6,13 +6,21 @@
     <title>Candango Faz - Showcase</title>
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="/showcase.css">
-    
+    <script type="module" src="/src/all.ts"></script>
 </head>
 <body>
     <h1>Showcase</h1>
-    <ul>
-        <li><a href="/custom/">A first tag</a></li>
-        <li><a href="/form/">Form with errors from the server</a></li>
-    </ul>
+    <p>Each page has a component and the steps to test it by hand. The same steps run by themselves.</p>
+    <p><button type="button" id="run">Run every page</button> <output id="total"></output></p>
+    <table>
+        <thead><tr><th>Page</th><th>Result</th></tr></thead>
+        <tbody>
+            <tr><td><a href="/custom/">A first tag</a></td><td data-page="custom"></td></tr>
+            <tr><td><a href="/attributes/">Attributes</a></td><td data-page="attributes"></td></tr>
+            <tr><td><a href="/life/">Life of a tag</a></td><td data-page="life"></td></tr>
+            <tr><td><a href="/pagination/">Pagination</a></td><td data-page="pagination"></td></tr>
+            <tr><td><a href="/form/">Form with errors from the server</a></td><td data-page="form"></td></tr>
+        </tbody>
+    </table>
 </body>
 </html>

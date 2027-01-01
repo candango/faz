@@ -6,14 +6,19 @@
     <title>Candango Faz - A first tag</title>
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="/showcase.css">
-    <script type="module" src="/src/order-card.ts"></script>
+    <script type="module" src="/src/custom.ts"></script>
 </head>
 <body>
+    <p><a href="/">All pages</a></p>
     <h1>A first tag</h1>
-    <order-card total="42">
-        Total: <output>42.00</output>
-        <button>Add one</button>
-    </order-card>
-    <p><a href="/">Back</a></p>
+    <p>The first example of the guide, and what a server can do to it.</p>
+    <div id="stage">
+        <order-card total="42">
+            Total: <output>42.00</output>
+            <button>Add one</button>
+        </order-card>
+    </div>
+    <p><button type="button" id="swap">Swap the content</button> <button type="button" id="move">Take it out and back</button></p>
+    <section id="checks"></section>
 </body>
 </html>

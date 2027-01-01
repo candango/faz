@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Candango Faz - Pagination</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/showcase.css">
+    <script type="module" src="/src/pagination.ts"></script>
+</head>
+<body>
+    <p><a href="/">All pages</a></p>
+    <h1>Pagination</h1>
+    <p>fazPaginator over a tag, with everything it calculates.</p>
+    <div id="stage">
+        <order-pages count="95" page="3" per-block="5">
+            <p>Orders <output></output></p>
+            <nav aria-label="Pages of orders">
+                <button type="button" data-go="first">First</button>
+                <button type="button" data-go="previousBlock">Previous block</button>
+                <button type="button" data-go="previous">Previous</button>
+                <span data-numbers></span>
+                <button type="button" data-go="next">Next</button>
+                <button type="button" data-go="nextBlock">Next block</button>
+                <button type="button" data-go="last">Last</button>
+            </nav>
+            <nav aria-label="Pages around the current one">Around the current page: <span data-window></span></nav>
+            <p data-missing role="status"></p>
+            <p>
+                <label>count <input type="number" name="count" min="0"></label>
+                <label>perPage <input type="number" name="perPage" min="1"></label>
+                <label>perBlock <input type="number" name="perBlock" min="1"></label>
+            </p>
+        </order-pages>
+        <state-of></state-of>
+    </div>
+    <section id="checks"></section>
+</body>
+</html>
