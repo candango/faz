@@ -33,9 +33,9 @@ The script says what happens:
 import { fazElement } from "faz";
 
 fazElement("order-card", { total: { type: Number, default: 0 } }, tag => {
-    const output = tag.querySelector("output")!;
-
     tag.keep(() => {
+        // Looked up here, so it is found again when the server swaps the content.
+        const output = tag.querySelector("output")!;
         output.textContent = tag.total.toFixed(2);
     });
 

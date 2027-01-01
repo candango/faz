@@ -2,10 +2,9 @@ import { fazElement } from "../../src";
 
 // The first example of docs/guide.md.
 fazElement("order-card", { total: { type: Number, default: 0 } }, tag => {
-    const output = tag.querySelector("output")!;
-
     tag.keep(() => {
-        output.textContent = tag.total.toFixed(2);
+        const output = tag.querySelector("output");
+        if (output) output.textContent = tag.total.toFixed(2);
     });
 
     tag.addEventListener("click", event => {
