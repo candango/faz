@@ -1,4 +1,5 @@
 import type { FazAttrs, FazAttrValues } from "./attrs";
+/** What every tag made with fazElement can do. */
 export interface FazActions {
     /**
      * Runs update now, whenever a signal it reads changes, and whenever the
@@ -20,8 +21,15 @@ export interface FazActions {
      * the document or a connection.
      */
     whileLive(start: () => void | (() => void)): void;
+    /**
+     * Tells the page that something happened, with a bubbling faz-<name> event.
+     *
+     * @param name The name, without faz-.
+     * @param detail What goes in event.detail.
+     */
     emit(name: string, detail?: unknown): void;
 }
+/** A tag made with fazElement: its attributes, its actions and its methods. */
 export type FazElement<A extends FazAttrs = {}, M = {}> = HTMLElement & FazAttrValues<A> & FazActions & M;
 /**
  * Makes a tag: "faz" is Portuguese for "makes".
