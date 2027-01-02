@@ -121,10 +121,10 @@ TODO:
   - GitHub Actions and Travis CI should use the committed `pnpm-lock.yaml` with `pnpm install --frozen-lockfile`.
   - Do not reintroduce mutable install scripts that delete and regenerate lockfiles during CI.
   - `pnpm-workspace.yaml` sets `minimumReleaseAge: 10080` (7 days): new resolutions skip versions younger than that. Use `minimumReleaseAgeExclude` only for an urgent security fix, and remove the exclusion once the version ages.
-- Add explicit least-privilege permissions to GitHub Actions.
-  - The test workflow should start with `permissions: contents: read` unless a job needs more.
+- Keep least-privilege permissions in GitHub Actions.
+  - The test workflow has `permissions: contents: read`. A new workflow starts with the same, unless a job needs more.
 - Decide whether to pin GitHub Actions by SHA.
-  - Current workflow uses tag references such as `actions/checkout@v7`, `actions/setup-node@v6`, and `pnpm/action-setup@v6`.
+  - Current workflow uses tag references such as `actions/checkout@v7`, `actions/setup-node@v7`, and `pnpm/action-setup@v6`.
   - Pinning by SHA reduces tag-compromise risk.
 - Decide whether Travis CI is still required.
   - `.travis.yml` is modernized for pnpm and current Node.js versions, but should be removed if Travis is no longer used.
@@ -134,9 +134,7 @@ TODO:
 - Review bundled legal comment handling.
   - `vite.config.ts` sets no policy, and the package bundles no dependency.
   - Decide one before bundling a dependency, so that required notices are preserved.
-- Audit legacy `eval()` usage before exposing related code paths.
-  - `input/filterbox.js` contains callback evaluation via `eval(...)`.
-  - If that code is still reachable, replace it with an explicit callback registry or allowlist.
+- Keep `eval()` out of the source. A page customizes a tag by answering its events.
 
 ## Working Definition
 
