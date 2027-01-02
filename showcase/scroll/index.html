@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Candango Faz - List that loads as you scroll</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/showcase.css">
+    <script type="module" src="/src/scroll.ts"></script>
+</head>
+<body>
+    <p><a href="/">All pages</a></p>
+    <h1>List that loads as you scroll</h1>
+    <p>Scroll the list down. The next page comes when its end shows up.</p>
+    <div id="stage">
+        <order-scroll count="45">
+            <p>Orders <output>1 to 10 of 45</output></p>
+            <ul tabindex="0" aria-label="Orders">
+                <li>Order 1001</li>
+                <li>Order 1002</li>
+                <li>Order 1003</li>
+                <li>Order 1004</li>
+                <li>Order 1005</li>
+                <li>Order 1006</li>
+                <li>Order 1007</li>
+                <li>Order 1008</li>
+                <li>Order 1009</li>
+                <li>Order 1010</li>
+                <li data-end>Loading more...</li>
+            </ul>
+        </order-scroll>
+        <state-of></state-of>
+    </div>
+    <section id="checks"></section>
+</body>
+</html>
