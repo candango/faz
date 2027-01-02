@@ -206,16 +206,24 @@ export function fazPaginator(source: FazPaginatorSource = ownValues()) {
         },
 
         /**
-         * Returns the absolute index of the first record on the current page.
+         * Returns the absolute index of the first record on the current page,
+         * or 0 when there are no records.
          */
         get firstRecord(): number {
+            if (paginator.count === 0) {
+                return 0;
+            }
             return (paginator.safePage * paginator.perPage) - paginator.perPage + 1;
         },
 
         /**
-         * Returns the absolute index of the last record on the current page.
+         * Returns the absolute index of the last record on the current page,
+         * or 0 when there are no records.
          */
         get lastRecord(): number {
+            if (paginator.count === 0) {
+                return 0;
+            }
             if (paginator.isLastPage) {
                 return paginator.firstRecord + paginator.recordsInLastPage - 1;
             }

@@ -145,6 +145,13 @@ describe("Test Paginator", () => {
         paginator.page = 32;
         expect([paginator.blockStart, paginator.blockEnd]).toEqual([31, 34]);
     });
+    test("An empty list", () => {
+        const paginator = fazPaginator({ count: 0, page: 1, perPage: 10, perBlock: 10 });
+        expect([paginator.firstRecord, paginator.lastRecord]).toEqual([0, 0]);
+        expect([paginator.pages, paginator.safePage, paginator.outOfRange]).toEqual([1, 1, false]);
+        paginator.count = 1;
+        expect([paginator.firstRecord, paginator.lastRecord]).toEqual([1, 1]);
+    });
     test("A page that does not exist", () => {
         const paginator = fazPaginator({ count: 95, page: 500, perPage: 10, perBlock: 5 });
         // Before and after the other calculations are read.

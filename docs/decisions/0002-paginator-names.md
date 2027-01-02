@@ -1,6 +1,6 @@
 # 0002: Names and behavior of fazPaginator
 
-- **Status:** Accepted, except the open question
+- **Status:** Accepted
 - **Date:** 2026-12-28
 - **Ticket:** candango/faz#182
 
@@ -67,6 +67,11 @@ Who wants the old behavior writes it: `paginator.page = paginator.safePage`.
 The cost: the lines of the 0.6.1 test that expect `page` to correct itself
 change, and a tag keeps `page="500"` until something sets it.
 
+### An empty list
+
+With no records, `firstRecord` and `lastRecord` are 0. In 0.6.1 they were 1 and
+10, so a page said "1 to 10 of 0".
+
 ### Blocks and windows
 
 With 10 pages, on page 7:
@@ -85,11 +90,6 @@ when there are fewer pages.
 
 `window` is also a global of the browser, so do not take it out of the object
 with `const { window } = paginator`.
-
-## Open
-
-1. **An empty list.** With no records, `firstRecord` and `lastRecord` give 1 and
-   10, as in 0.6.1. They could give 0 and 0.
 
 ## Not covered
 

@@ -109,11 +109,13 @@ export declare function fazPaginator(source?: FazPaginatorSource): {
      */
     readonly recordsInLastPage: number;
     /**
-     * Returns the absolute index of the first record on the current page.
+     * Returns the absolute index of the first record on the current page,
+     * or 0 when there are no records.
      */
     readonly firstRecord: number;
     /**
-     * Returns the absolute index of the last record on the current page.
+     * Returns the absolute index of the last record on the current page,
+     * or 0 when there are no records.
      */
     readonly lastRecord: number;
 };
