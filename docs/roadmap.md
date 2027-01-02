@@ -9,8 +9,10 @@ change; what is already in 0.7.0 is in the
 The engine, its docs and the Vite build are ready, and the packed file works in
 the `faz-bootstrap` draft. Left to do:
 
+- Publish 0.7.0-rc.2, with the paginator and the form settled.
+- Move the pagination of `faz-bootstrap` to it.
 - Check Safari.
-- Publish.
+- Publish 0.7.0.
 
 ## Next: move faz-bootstrap
 
@@ -28,5 +30,5 @@ core before a component asks for it.
 | Idea | Why | State |
 |---|---|---|
 | Tag completion in HTML and PHP files | Most pages are not TypeScript | To generate from the attribute tables, with a description in each entry |
-| Documentation site | Live examples, in the structure of the Bootstrap 6 site with our own identity | Shares the attribute tables with the item above |
+| Documentation site | The guide and the components with live examples | `site/` has the home, a form and the story, and no address yet. The reference can share the attribute tables with the item above |
 | State in the URL | A link that opens the right tab or page | Needs a decision on the back button |

@@ -286,10 +286,26 @@ paginator.blockPages; // [6, 7, 8, 9, 10]
 paginator.window(2);  // [5, 6, 7, 8, 9], and [1, 2, 3, 4, 5] on page 1
 ```
 
+For the next and the previous page, start from `safePage`. With `page` at 500 in a
+list of 10, `page - 1` asks for 499, which does not exist either:
+
+```ts
+tag.page = paginator.safePage - 1; // 9
+```
+
 It also works with a plain object, which makes it easy to test:
 
 ```ts
 fazPaginator({ count: 95, page: 1, perPage: 10, perBlock: 10 }).pages; // 10
+```
+
+And with nothing. Then it keeps its own values, as signals, starting on page 1
+with 10 records per page and 10 pages per block:
+
+```ts
+const paginator = fazPaginator();
+paginator.count = 95;
+paginator.pages; // 10
 ```
 
 `fazForm` reads the form that is already in the page and keeps its errors by
@@ -329,6 +345,19 @@ tag.keep(() => {
 ```
 
 Solid cannot take over HTML that is already in the page. For that, use `keep`.
+
+### A list that loads as you scroll
+
+With htmx this needs no tag. The last row asks for the next page when it shows
+up, and is replaced by the answer: more rows and a new last row.
+
+```html
+<li hx-get="/orders?page=2" hx-trigger="revealed" hx-swap="outerHTML">Loading more...</li>
+```
+
+Without htmx, make a tag that watches the last row inside `whileLive`. The
+showcase has one over `fazPaginator`, with the error of the server handled:
+[scroll.ts](../showcase/src/scroll.ts).
 
 ## Large tags
 

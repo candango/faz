@@ -34,13 +34,17 @@ The project is intentionally HTML-first. Components should be easy to consume fr
 
 ## Installation
 
+This page describes 0.7.0, which is a release candidate:
+
 ```bash
-npm i faz
+npm i faz@next
 ```
 
 ```bash
-pnpm add faz
+pnpm add faz@next
 ```
+
+Without `@next` you get 0.6.1, which has another API. Moving from it is in the [release notes](docs/releases/0.7.0.md).
 
 ## Package entrypoints
 
@@ -63,6 +67,8 @@ Additional public entrypoints:
 import { bindReactive } from "faz/reactivity";
 import { fazPaginator } from "faz/paginator";
 ```
+
+`faz/esbuild` has a plugin for building against a [local Faz checkout](docs/linking-and-solid.md).
 
 The TypeScript source is in the package for reading and debugging, but it is not an entrypoint: a page that loaded both would have two copies of the engine.
 
@@ -100,6 +106,14 @@ Serve the showcase at http://localhost:8082, with Vite:
 
 ```bash
 pnpm run showcase
+```
+
+Each page of the showcase has the steps to test it. Opening http://localhost:8082/#run does all of them.
+
+Serve the project site, in `site/`, at http://localhost:8083:
+
+```bash
+pnpm exec vite site
 ```
 
 ## Build and distribution
