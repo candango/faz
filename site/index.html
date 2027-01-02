@@ -164,6 +164,34 @@ tag.keep(() =&gt; {
             </div>
         </div></section>
 
+        <section class="band" id="scroll"><div class="wrap pair">
+            <div class="stack">
+                <h2>Why not load it as you scroll?</h2>
+                <p>Scroll the list down. The last row asks for the next ten when it shows up, and the answer brings ten orders and a new last row.</p>
+                <p>After the last ten there is no new row to ask, so it stops by itself.</p>
+                <p class="note">JavaScript written for this list: still 0 lines. It waits 0.6 s before asking, only so you can see it happen.</p>
+            </div>
+            <div class="stack">
+                <ul class="orders scroll" tabindex="0" aria-label="Orders that load as you scroll">
+                    <li><span>Order 1001</span><span>86.90</span></li>
+                    <li><span>Order 1002</span><span>123.90</span></li>
+                    <li><span>Order 1003</span><span>160.90</span></li>
+                    <li><span>Order 1004</span><span>197.90</span></li>
+                    <li><span>Order 1005</span><span>234.90</span></li>
+                    <li><span>Order 1006</span><span>31.90</span></li>
+                    <li><span>Order 1007</span><span>68.90</span></li>
+                    <li><span>Order 1008</span><span>105.90</span></li>
+                    <li><span>Order 1009</span><span>142.90</span></li>
+                    <li><span>Order 1010</span><span>179.90</span></li>
+                    <li hx-get="scroll-2.htm" hx-trigger="revealed delay:600ms" hx-swap="outerHTML">Loading more...</li>
+                </ul>
+<pre tabindex="0" aria-label="The last row of the list"><code>&lt;li <b>hx-get</b>="scroll-2.htm"
+    <b>hx-trigger</b>="revealed"
+    <b>hx-swap</b>="outerHTML"&gt;Loading more...&lt;/li&gt;</code></pre>
+                <p class="note">Source: <a href="https://github.com/candango/faz/blob/develop/site/public/scroll-2.htm">scroll-2.htm</a>, <a href="https://github.com/candango/faz/blob/develop/site/public/scroll-6.htm">scroll-6.htm</a></p>
+            </div>
+        </div></section>
+
         <section class="band" id="inside"><div class="wrap pair">
             <div class="stack">
                 <h2>Why not look inside?</h2>
